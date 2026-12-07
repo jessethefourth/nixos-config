@@ -59,7 +59,6 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
-        vfr = true,                 -- redraw only when needed (battery + GPU)
         focus_on_activate = false,  -- background apps can't steal focus
     },
 
@@ -92,8 +91,6 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", 
 ------------------------------------------------------------ rules
 -- Workspace map: 1 terminal, 2 browser, 3 notes/editor, 4 youtube
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
-hl.window_rule({ name = "youtube-to-ws4",  match = { class = "^brave-www[.]youtube[.]com.*" }, workspace = "4 silent" })
-hl.window_rule({ name = "qute-to-ws2",     match = { class = "^org[.]qutebrowser[.]qutebrowser$" }, workspace = "2" })
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
 
 ------------------------------------------------------------ apps
@@ -104,7 +101,6 @@ hl.bind(mod .. " + D",              hl.dsp.exec_cmd(launcher))
 hl.bind(mod .. " + space",          hl.dsp.exec_cmd(launcher))
 hl.bind(mod .. " + B",              hl.dsp.exec_cmd("qutebrowser"))
 hl.bind(mod .. " + SHIFT + B",      hl.dsp.exec_cmd("brave"))
-hl.bind(mod .. " + SHIFT + Y",      hl.dsp.exec_cmd("brave-yt"))
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("kitty yazi"))
 hl.bind(mod .. " + G",              hl.dsp.exec_cmd("kitty lazygit"))
 hl.bind(mod .. " + P",              hl.dsp.exec_cmd(scripts .. "/passmenu.sh"))
@@ -173,3 +169,7 @@ hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"),       { lock
 hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+------------------------------------------------------------ qutebrowser site windows
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] qutebrowser --target window https://www.youtube.com"))
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] qutebrowser --target window https://www.chess.com"))
