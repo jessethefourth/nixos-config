@@ -4,7 +4,7 @@
 # fuzzel: https://codeberg.org/dnkl/fuzzel
 import os, re, subprocess
 
-LUA = os.path.expanduser("~/nixos-config/hypr/hyprland.lua")
+LUA = os.path.expanduser("~/.config/hypr/hyprland.lua")
 
 def pretty_key(expr):
     k = expr.replace('mod .. "', 'Mod').replace('"', '')

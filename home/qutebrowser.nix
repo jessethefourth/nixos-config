@@ -2,7 +2,14 @@
 # settings: https://qutebrowser.org/doc/help/settings.html
 # commands: https://qutebrowser.org/doc/help/commands.html
 # hm options: https://nix-community.github.io/home-manager/options.xhtml#opt-programs.qutebrowser.enable
-{ pkgs, ... }:
+{ config, ... }:
+
+let
+  c = import ./colors.nix;
+  home = config.home.homeDirectory;
+  startPage = "file://${home}/.config/qutebrowser/start.html";
+  mpv = "${home}/.config/hypr/scripts/qute-mpv.sh";
+in
 {
   programs.qutebrowser = {
     enable = true;
@@ -54,23 +61,23 @@
       scrolling.smooth = false; # feels snappier on the keyboard
       statusbar.show = "in-mode";
       tabs = { show = "multiple"; position = "top"; last_close = "close"; };
-      url = { default_page = "file:///home/e4ght/.config/qutebrowser/start.html"; start_pages = [ "file:///home/e4ght/.config/qutebrowser/start.html" ]; };
+      url = { default_page = startPage; start_pages = [ startPage ]; };
       colors = {
-        statusbar.normal.bg = "#0b1220";
-        statusbar.insert.bg = "#4169e1";
-        tabs.bar.bg = "#0b1220";
-        tabs.selected.even.bg = "#4169e1";
-        tabs.selected.odd.bg = "#4169e1";
-        hints.bg = "#8fb8ff";
-        hints.fg = "#0b1220";
+        statusbar.normal.bg = "#${c.bg}";
+        statusbar.insert.bg = "#${c.accent}";
+        tabs.bar.bg = "#${c.bg}";
+        tabs.selected.even.bg = "#${c.accent}";
+        tabs.selected.odd.bg = "#${c.accent}";
+        hints.bg = "#${c.accent2}";
+        hints.fg = "#${c.bg}";
       };
     };
 
     # if you change these, update the list in hypr/scripts/cheatsheet.py too
     # qute-pass: https://github.com/qutebrowser/qutebrowser/blob/main/misc/userscripts/qute-pass
     keyBindings.normal = {
-      ",m" = "spawn --detach /home/e4ght/nixos-config/hypr/scripts/qute-mpv.sh {url}";
-      ",M" = "hint links spawn --detach /home/e4ght/nixos-config/hypr/scripts/qute-mpv.sh {hint-url}";
+      ",m" = "spawn --detach ${mpv} {url}";
+      ",M" = "hint links spawn --detach ${mpv} {hint-url}";
       ",p" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu'";
       ",P" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu' --password-only";
       ",o" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu' --otp-only";
@@ -83,10 +90,10 @@
   # start/new tab page
   xdg.configFile."qutebrowser/start.html".text = ''
     <!doctype html><html><head><meta charset="utf-8"><title>start</title>
-    <style>html,body{height:100%;margin:0;background:#0b1220;color:#c9d6f2;
+    <style>html,body{height:100%;margin:0;background:#${c.bg};color:#${c.fg};
     font:14px "JetBrainsMono Nerd Font",monospace}
     body{display:flex;align-items:center;justify-content:center}
-    a{color:#8fb8ff;margin:0 12px;text-decoration:none}</style></head>
+    a{color:#${c.accent2};margin:0 12px;text-decoration:none}</style></head>
     <body><nav><a href="https://claude.ai">claude</a><a href="https://github.com">github</a>
     <a href="https://www.youtube.com">youtube</a><a href="https://www.chess.com">chess</a></nav></body></html>
   '';

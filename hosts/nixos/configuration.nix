@@ -1,8 +1,13 @@
-# system config. most of my stuff lives in home/home.nix instead
+# system config. most of my stuff lives in home/ instead
 # manual:  https://nixos.org/manual/nixos/stable/
 # options: https://search.nixos.org/options
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
+let
+  user = "e4ght";
+  home = "/home/${user}";
+  backupDrive = "/run/media/${user}/BACKUP";
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -22,7 +27,7 @@
   # https://github.com/nix-community/nh
   programs.nh = {
     enable = true;
-    flake = "/home/e4ght/nixos-config";
+    flake = "${home}/nixos-config";
     clean = {
       enable = true;
       extraArgs = "--keep-since 14d --keep 5";
@@ -35,6 +40,34 @@
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # ---------------------------------------------------------------- disks
+  # thinkpad t495 tweaks come from nixos-hardware (see flake.nix)
+  # https://github.com/NixOS/nixos-hardware/tree/master/lenovo/thinkpad/t495
+
+  # compress new writes + don't write access times on every read.
+  # these merge with the mounts in hardware-configuration.nix
+  # https://btrfs.readthedocs.io/en/latest/Compression.html
+  fileSystems = {
+    "/".options = [ "compress=zstd" "noatime" ];
+    "/home".options = [ "compress=zstd" "noatime" ];
+    "/nix".options = [ "compress=zstd" "noatime" ];
+  };
+
+  # monthly checksum check of everything on disk
+  # https://wiki.nixos.org/wiki/Btrfs#Scrubbing
+  services.btrfs.autoScrub = {
+    enable = true;
+    fileSystems = [ "/" ];
+  };
+
+  # compressed swap in ram, gets used before the swap partition
+  # https://wiki.nixos.org/wiki/Swap#Enable_zram_swap
+  zramSwap.enable = true;
+
+  # firmware updates: `fwupdmgr refresh && fwupdmgr update`
+  # https://wiki.nixos.org/wiki/Fwupd
+  services.fwupd.enable = true;
+
   # ---------------------------------------------------------------- network / locale
   # https://wiki.nixos.org/wiki/NetworkManager
   networking.hostName = "nixos";
@@ -42,33 +75,26 @@
 
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "en_US.UTF-8";
-    LC_IDENTIFICATION = "en_US.UTF-8";
-    LC_MEASUREMENT = "en_US.UTF-8";
-    LC_MONETARY = "en_US.UTF-8";
-    LC_NAME = "en_US.UTF-8";
-    LC_NUMERIC = "en_US.UTF-8";
-    LC_PAPER = "en_US.UTF-8";
-    LC_TELEPHONE = "en_US.UTF-8";
-    LC_TIME = "en_US.UTF-8";
-  };
 
   # ---------------------------------------------------------------- desktop
+  # uwsm runs hyprland as a proper systemd session, so the home-manager
+  # services (waybar, mako, hypridle...) start and restart on their own
   # https://wiki.hypr.land/nix/installing-hyprland-on-nixos/
-  services.xserver.enable = true; # keeps the xkb layout applying
-  services.xserver.xkb = { layout = "us"; variant = ""; };
+  # https://wiki.hypr.land/configuring/extra/systemd/
+  programs.hyprland = {
+    enable = true;
+    withUWSM = true;
+  };
+  programs.hyprlock.enable = true; # adds the PAM entry hyprlock needs
 
   # sddm, auto login straight into hyprland
   # https://wiki.nixos.org/wiki/SDDM
   services.displayManager = {
     sddm = { enable = true; wayland.enable = true; };
-    defaultSession = "hyprland";
-    autoLogin = { enable = true; user = "e4ght"; };
+    defaultSession = "hyprland-uwsm";
+    autoLogin = { enable = true; inherit user; };
   };
 
-  programs.hyprland.enable = true;
-  programs.hyprlock.enable = true; # adds the PAM entry hyprlock needs
   security.polkit.enable = true;
   programs.dconf.enable = true;    # home-manager's gtk settings need this
   xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
@@ -106,14 +132,22 @@
     defaultNetwork.settings.dns_enabled = true;
   };
 
+  # local models. vega igpu isn't supported by rocm, so vulkan it is
+  # api on localhost:11434, models live in /var/lib/ollama
+  # https://wiki.nixos.org/wiki/Ollama
+  services.ollama = {
+    enable = true;
+    package = pkgs.ollama-vulkan;
+  };
+
   # ---------------------------------------------------------------- user
-  users.users.e4ght = {
+  users.users.${user} = {
     isNormalUser = true;
     description = "Jesse Grubb I.V.";
     extraGroups = [ "networkmanager" "wheel" "video" ];
   };
 
-  # just the essentials here, everything else is in home/home.nix
+  # just the essentials here, everything else is in home/
   environment.systemPackages = with pkgs; [ git curl wget vim ];
 
   # ---------------------------------------------------------------- backups
@@ -126,21 +160,24 @@
   #   echo "<passphrase>" | sudo tee /etc/nixos-secrets/restic-pw && sudo chmod 600 /etc/nixos-secrets/restic-pw
   # keep the passphrase in pass. lose it and the backups are unreadable
   services.restic.backups.home = {
-    paths = [ "/home/e4ght" ];
+    paths = [ home ];
     exclude = [
-      "/home/e4ght/.cache"
-      "/home/e4ght/.local/share/Trash"
-      "/home/e4ght/.local/share/containers"
+      "${home}/.cache"
+      "${home}/.local/share/Trash"
+      "${home}/.local/share/containers"
       "**/node_modules"
       "**/target"
       "**/.venv"
     ];
-    repository = "/run/media/e4ght/BACKUP/restic"; # external drive (could also be sftp:/b2:/s3:)
+    repository = "${backupDrive}/restic"; # external drive (could also be sftp:/b2:/s3:)
     passwordFile = "/etc/nixos-secrets/restic-pw";
     initialize = true;
     timerConfig = { OnCalendar = "daily"; Persistent = true; };
     pruneOpts = [ "--keep-daily 7" "--keep-weekly 4" "--keep-monthly 6" ];
   };
+  # drive not plugged in -> skip quietly instead of failing
+  # https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#ConditionPathIsMountPoint=
+  systemd.services.restic-backups-home.unitConfig.ConditionPathIsMountPoint = backupDrive;
 
   # don't change this, it's not the nixos version
   # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion

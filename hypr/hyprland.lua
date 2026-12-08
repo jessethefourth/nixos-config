@@ -22,22 +22,17 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 
 ------------------------------------------------------------ autostart
+-- waybar, mako, hypridle, cliphist, nm-applet and the polkit agent are
+-- systemd user services now (home/desktop.nix), only the wallpaper starts here
 -- https://wiki.hypr.land/configuring/core/autostart/
--- swaybg:   https://github.com/swaywm/swaybg
--- cliphist: https://github.com/sentriz/cliphist
+-- swaybg: https://github.com/swaywm/swaybg
 hl.on("hyprland.start", function()
     hl.exec_cmd("swaybg -i $HOME/.config/hypr/wallpaper.jpg -m fill")
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("mako")
-    hl.exec_cmd("nm-applet --indicator")
-    hl.exec_cmd("polkit-agent")
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
 ------------------------------------------------------------ look and feel
 -- all the variables: https://wiki.hypr.land/configuring/core/config-options/
+-- colors match home/colors.nix
 hl.config({
     general = {
         gaps_in = 2,
@@ -60,11 +55,6 @@ hl.config({
     },
 
     animations = { enabled = true },
-
-    -- only does anything with layout = "scrolling" (same for the colresize binds below)
-    -- double check these keys against the wiki when hyprland updates
-    -- https://wiki.hypr.land/configuring/layouts/scrolling-layout/
-    scrolling = { column_width = 0.6, fullscreen_on_one_column = true },
 
     misc = {
         force_default_wallpaper = 0,
@@ -137,7 +127,8 @@ hl.bind(mod .. " + SHIFT + N",      hl.dsp.exec_cmd("makoctl dismiss --all"))
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())
 hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
+-- log out. under uwsm this ends the whole session cleanly
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
 
 -- focus with vim keys or arrows, add SHIFT to move the window
 local dirs = { H = "left", J = "down", K = "up", L = "right" }
@@ -149,11 +140,6 @@ hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
 hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
-
--- column width (scrolling layout only)
-hl.bind(mod .. " + minus", hl.dsp.layout("colresize -0.1"))
-hl.bind(mod .. " + equal", hl.dsp.layout("colresize +0.1"))
-hl.bind(mod .. " + R",     hl.dsp.layout("colresize +conf"))
 
 ------------------------------------------------------------ workspaces
 -- SUPER + 1..0 switches, SUPER + SHIFT + 1..0 sends the window there
@@ -201,12 +187,12 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 
 ------------------------------------------------------------ misc
 
--- restart waybar (`rebuild` does this too)
-hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("pkill waybar; waybar"))
+-- restart waybar
+hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"))
 
 -- youtube and lichess each get their own qutebrowser instance + workspace
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/nixos-config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/nixos-config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/.config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/.config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 
 -- keybind cheat sheet
-hl.bind(mod .. " + slash", hl.dsp.exec_cmd("$HOME/nixos-config/hypr/scripts/cheatsheet.py"))
+hl.bind(mod .. " + slash", hl.dsp.exec_cmd(scripts .. "/cheatsheet.py"))

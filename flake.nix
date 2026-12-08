@@ -1,5 +1,6 @@
 # flakes:        https://wiki.nixos.org/wiki/Flakes
 # home-manager:  https://nix-community.github.io/home-manager/index.xhtml#sec-flakes-nixos-module
+# hardware:      https://github.com/NixOS/nixos-hardware
 {
   description = "e4ght's NixOS + Home Manager";
 
@@ -9,9 +10,10 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nixos-hardware.url = "github:NixOS/nixos-hardware";
   };
 
-  outputs = { self, nixpkgs, home-manager, ... }:
+  outputs = { nixpkgs, home-manager, nixos-hardware, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -20,6 +22,7 @@
         inherit system;
         modules = [
           ./hosts/nixos/configuration.nix
+          nixos-hardware.nixosModules.lenovo-thinkpad-t495
           home-manager.nixosModules.home-manager
           {
             home-manager = {
