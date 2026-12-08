@@ -1,0 +1,21 @@
+# lab-only ssh config, used as: ssh -F lab/ssh_config <vm>  (lab.sh ssh <vm>)
+# your ~/.ssh/config is never read or changed. first match wins, so Host * is last
+Host red
+  HostName 10.67.0.10
+  User kali
+
+Host blue
+  HostName 10.67.0.20
+
+# no mgmt NIC: hop through blue over lab-isolated
+Host target
+  HostName 10.66.0.30
+  ProxyJump blue
+
+Host *
+  User lab
+  IdentityFile ~/.ssh/lab_ed25519
+  IdentitiesOnly yes
+  UserKnownHostsFile ~/.local/share/lab/known_hosts
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 30

@@ -135,6 +135,9 @@ hl.bind(mod .. " + T",              hl.dsp.exec_cmd("kitty nvtop"))             
 -- ws4 without moving you (scripts/yt-open.sh). lichess is its own qutebrowser
 hl.bind(mod .. " + Y",              hl.dsp.exec_cmd(scripts .. "/yt-open.sh"))                   -- youtube (ws4)
 hl.bind(mod .. " + SHIFT + C",      hl.dsp.exec_cmd("[workspace 5] " .. scripts .. "/qute-site.sh lichess https://lichess.org")) -- lichess (ws5)
+-- home cyber lab (~/nixos-config/lab/README.md)
+hl.bind(mod .. " + SHIFT + V",      hl.dsp.exec_cmd("virt-manager"))                             -- lab VMs (virt-manager)
+hl.bind(mod .. " + CTRL + L",       hl.dsp.exec_cmd("kitty --hold $HOME/nixos-config/lab/lab.sh status")) -- lab status
 
 ------------------------------------------------------------ tools
 -- grim: https://sr.ht/~emersion/grim/   slurp: https://github.com/emersion/slurp
