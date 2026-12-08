@@ -176,8 +176,6 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("pkill waybar; waybar"))
 hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/nixos-config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/nixos-config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/nixos-config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/nixos-config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 
 -- keybind cheat sheet
 hl.bind(mod .. " + slash", hl.dsp.exec_cmd("$HOME/nixos-config/hypr/scripts/cheatsheet.py"))
