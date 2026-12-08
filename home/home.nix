@@ -141,11 +141,9 @@ in
     shellAliases = {
       "jazz.wrti" = "setsid -f mpv --no-terminal --no-video https://wrti-live.streamguys1.com/jazz-mp3";
       "jazz.stop" = "pkill -f wrti-live";
-      ls = "eza --icons";
-      ll = "eza -l --icons --git";
       cat = "bat";
       lg = "lazygit";
-      rebuild = "nh os switch";
+      rebuild = "sudo nixos-rebuild switch --flake ~/nixos-config#nixos && (pkill waybar; setsid -f waybar)";
       cc = "claude";
       ".." = "cd ..";
     };
@@ -154,7 +152,7 @@ in
   programs.zoxide.enable = true;
   programs.fzf.enable = true;
   programs.bat.enable = true;
-  programs.eza.enable = true;
+  programs.eza = { enable = true; icons = "auto"; git = true; };
   programs.direnv = { enable = true; nix-direnv.enable = true; };
   programs.btop.enable = true;
   programs.yazi = { enable = true; enableBashIntegration = true; shellWrapperName = "y"; };

@@ -171,5 +171,8 @@ hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { lock
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 ------------------------------------------------------------ qutebrowser site windows
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] qutebrowser --target window https://www.youtube.com"))
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] qutebrowser --target window https://www.chess.com"))
+
+-- restart the bar (also runs automatically after `rebuild`)
+hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("pkill waybar; waybar"))
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/nixos-config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
+hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/nixos-config/hypr/scripts/qute-site.sh chess https://www.chess.com"))
