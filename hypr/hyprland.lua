@@ -101,6 +101,10 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", 
 -- workspaces: 1 terminal, 2 browser, 3 notes, 4 youtube, 5 lichess
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
+-- brave-yt windows always land on ws4 in the background, even if the scratchpad
+-- or another workspace is showing. matched by class because brave hands the
+-- window to its existing process, so the exec rule on the bind can miss it
+hl.window_rule({ name = "youtube-to-ws4", match = { class = "^brave-www\\.youtube\\.com.*$" }, workspace = "4 silent" })
 
 -- blur behind the translucent fuzzel launcher (SUPER + space)
 -- https://wiki.hypr.land/configuring/core/rules/layer-rules/
@@ -196,7 +200,7 @@ hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"
 
 -- youtube opens as a brave app window (brave-yt, home/packages.nix),
 -- lichess keeps its own qutebrowser instance. each gets its own workspace
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] brave-yt"))
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4 silent] brave-yt"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/.config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 
 -- keybind cheat sheet
