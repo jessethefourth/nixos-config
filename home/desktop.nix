@@ -96,10 +96,10 @@ in
   programs.fuzzel = {
     enable = true;
     settings = {
-      main = { font = "JetBrainsMono Nerd Font:size=12"; terminal = "kitty"; width = 40; lines = 10; };
+      main = { font = "JetBrainsMono Nerd Font:size=12"; terminal = "kitty"; width = 40; lines = 10; icons-enabled = false; };
       colors = {
-        background = "${c.bg}f2"; text = "${c.fg}ff"; match = "${c.accent2}ff";
-        selection = "${c.accent}ff"; selection-text = "ffffffff"; border = "${c.accent}ff";
+        background = "${c.bg}99"; text = "${c.fg}ff"; match = "${c.accent2}ff";
+        selection = "${c.accent}b3"; selection-text = "ffffffff"; border = "${c.accent}ff";
       };
       border = { width = 1; radius = 10; };
     };

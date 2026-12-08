@@ -102,6 +102,10 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", 
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
 
+-- blur behind the translucent fuzzel launcher (SUPER + space)
+-- https://wiki.hypr.land/configuring/core/rules/layer-rules/
+hl.layer_rule({ name = "fuzzel-blur", match = { namespace = "^launcher$" }, blur = true, ignore_alpha = 0.1 })
+
 ------------------------------------------------------------ apps
 -- binds:      https://wiki.hypr.land/configuring/core/binds/
 -- dispatchers: https://wiki.hypr.land/configuring/core/dispatchers/
@@ -190,8 +194,9 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 -- restart waybar
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"))
 
--- youtube and lichess each get their own qutebrowser instance + workspace
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/.config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
+-- youtube opens as a brave app window (brave-yt, home/packages.nix),
+-- lichess keeps its own qutebrowser instance. each gets its own workspace
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] brave-yt"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/.config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 
 -- keybind cheat sheet
