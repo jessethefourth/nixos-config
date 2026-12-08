@@ -1,0 +1,125 @@
+#cloud-config
+# target: deliberately vulnerable web apps (DVWA, OWASP Juice Shop) in docker,
+# plus the Wazuh agent reporting to blue over lab-isolated.
+# loses its mgmt (internet) NIC after provisioning: everything is pulled up front.
+# @LAB_PUBKEY@ and @PW_HASH@ are filled in by lib.sh; the rendered copy is never committed.
+hostname: target
+manage_etc_hosts: true
+
+users:
+  - name: lab
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false
+    passwd: "@PW_HASH@"
+    ssh_authorized_keys: ["@LAB_PUBKEY@"]
+ssh_pwauth: false
+disable_root: true
+
+growpart: { mode: auto, devices: ["/"] }
+apt:
+  primary:
+    - arches: [default]
+      uri: https://archive.ubuntu.com/ubuntu
+  security:
+    - arches: [default]
+      uri: https://security.ubuntu.com/ubuntu
+  conf: |
+    Acquire::Retries "5";
+package_update: true
+packages: [curl, gnupg, jq, tmux, docker.io, docker-compose-v2]
+
+write_files:
+  - path: /etc/sysctl.d/60-lab-noipv6.conf
+    content: |
+      net.ipv6.conf.lab0.disable_ipv6 = 1
+      net.ipv6.conf.mgmt0.disable_ipv6 = 1
+
+  # ports bound to the lab-isolated address only, never mgmt.
+  # credentials are the apps' published lab defaults
+  - path: /opt/lab/vulnapps/compose.yaml
+    content: |
+      name: vulnapps
+      services:
+        dvwa:          # admin / password, then "Create / Reset Database"
+          image: ghcr.io/digininja/dvwa:latest
+          environment: [DB_SERVER=db]
+          depends_on: [db]
+          ports: ["10.66.0.30:80:80"]
+          # real access/error logs on the host (the image sends them to stdout),
+          # so the wazuh agent can run its web-attack rules on them
+          volumes: ["./logs/dvwa:/var/log/apache2"]
+          restart: unless-stopped
+        db:
+          image: docker.io/library/mariadb:10
+          environment:
+            - MYSQL_ROOT_PASSWORD=dvwa
+            - MYSQL_DATABASE=dvwa
+            - MYSQL_USER=dvwa
+            - MYSQL_PASSWORD=p@ssw0rd
+          volumes: ["dvwa-db:/var/lib/mysql"]
+          restart: unless-stopped
+        juice-shop:
+          image: docker.io/bkimminich/juice-shop:latest
+          ports: ["10.66.0.30:3000:3000"]
+          restart: unless-stopped
+      volumes:
+        dvwa-db: {}
+
+  - path: /opt/lab/ossec-localfiles.xml
+    content: |
+      <ossec_config>
+        <localfile>
+          <log_format>apache</log_format>
+          <location>/opt/lab/vulnapps/logs/dvwa/access.log</location>
+        </localfile>
+        <localfile>
+          <log_format>apache</log_format>
+          <location>/opt/lab/vulnapps/logs/dvwa/error.log</location>
+        </localfile>
+      </ossec_config>
+
+  - path: /usr/local/sbin/lab-provision.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # runs once from cloud-init. done marker: /var/lib/lab-provisioned
+      set -euxo pipefail
+      exec >>/var/log/lab-provision.log 2>&1
+      export DEBIAN_FRONTEND=noninteractive
+      sysctl -q --system
+
+      # --- vulnerable apps ---
+      cd /opt/lab/vulnapps
+      mkdir -p logs/dvwa
+      for i in 1 2 3; do docker compose pull && break; sleep 20; done
+      docker compose up -d
+
+      # --- wazuh agent, same version as the manager on blue ---
+      curl -fsSL https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --dearmor -o /usr/share/keyrings/wazuh.gpg
+      echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" \
+        > /etc/apt/sources.list.d/wazuh.list
+      apt-get update
+      WAZUH_MANAGER=10.66.0.20 WAZUH_AGENT_NAME=target apt-get install -y wazuh-agent=4.14.11-1
+      apt-mark hold wazuh-agent
+      cat /opt/lab/ossec-localfiles.xml >> /var/ossec/etc/ossec.conf
+      systemctl daemon-reload
+      systemctl enable --now wazuh-agent
+      for i in $(seq 60); do
+        grep -q "status='connected'" /var/ossec/var/run/wazuh-agentd.state 2>/dev/null && break
+        sleep 5
+      done
+      grep -q "status='connected'" /var/ossec/var/run/wazuh-agentd.state
+
+      # apps answer on the lab address
+      for i in $(seq 60); do
+        curl -fsS -o /dev/null http://10.66.0.30/login.php && curl -fsS -o /dev/null http://10.66.0.30:3000/ && break
+        sleep 5
+      done
+
+      touch /var/lib/lab-provisioned
+      echo "lab provisioning done"
+
+runcmd:
+  - [/usr/local/sbin/lab-provision.sh]
