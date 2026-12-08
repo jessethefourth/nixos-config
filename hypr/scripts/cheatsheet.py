@@ -1,67 +1,124 @@
 #!/usr/bin/env python3
-# SUPER + / : searchable list of every keybind
-# reads hl.bind lines from hyprland.lua, loop binds + qutebrowser/tmux keys are listed by hand at the bottom
+# SUPER + / : keybind cheat sheet, split into pages
+# the first page is apps. pick a "›" line to open another page, "‹ back" to return, Esc to close
+#
+# pages come from hyprland.lua: each "-----  name" section after the apps
+# header is a page, and the "-- text" at the end of a bind line is its description.
+# binds made in loops, plus qutebrowser + tmux keys, are listed by hand in EXTRA
 # fuzzel: https://codeberg.org/dnkl/fuzzel
 import os, re, subprocess
 
 LUA = os.path.expanduser("~/.config/hypr/hyprland.lua")
+FIRST_SECTION = "apps"   # sections before this one (monitors, look and feel...) have no binds
+
+KEY_NAMES = {
+    "Return": "Enter", "space": "Space", "slash": "/", "Escape": "Esc", "Tab": "Tab",
+    "bracketleft": "[", "bracketright": "]", "left": "←", "right": "→", "up": "↑", "down": "↓",
+    "mouse_down": "Scroll down", "mouse_up": "Scroll up",
+    "mouse:272": "Left drag", "mouse:273": "Right drag", "Print": "PrtSc",
+    "XF86AudioRaiseVolume": "Vol +", "XF86AudioLowerVolume": "Vol -",
+    "XF86AudioMute": "Mute", "XF86AudioMicMute": "Mic mute",
+    "XF86MonBrightnessUp": "Bright +", "XF86MonBrightnessDown": "Bright -",
+    "XF86AudioPlay": "Play", "XF86AudioPause": "Pause",
+    "XF86AudioNext": "Next", "XF86AudioPrev": "Prev",
+}
+
+# keep in sync with the loops in hyprland.lua, home/qutebrowser.nix and the tmux config in home/shell.nix
+EXTRA = {
+    "windows": [
+        ("Super + H J K L",          "focus left / down / up / right"),
+        ("Super + Shift + H J K L",  "move window left / down / up / right"),
+    ],
+    "workspaces": [
+        ("Super + 1 … 0",            "go to workspace 1-10"),
+        ("Super + Shift + 1 … 0",    "send window to workspace 1-10"),
+    ],
+    "qutebrowser": [
+        (", m  /  , M",              "play page / hinted link in mpv"),
+        (", p  /  , P  /  , o",      "pass: login / password / OTP"),
+        (", d",                      "toggle dark page rendering"),
+        ("x x",                      "hide / show bars"),
+        ("Ctrl + E  (in a field)",   "edit text in nvim"),
+    ],
+    "tmux": [
+        ("Ctrl + A",                 "prefix"),
+        ("prefix  |  /  -",          "split right / split below"),
+        ("prefix  h j k l",          "move between panes"),
+        ("prefix  ?",                "list every tmux key"),
+    ],
+}
 
 def pretty_key(expr):
-    k = expr.replace('mod .. "', 'Mod').replace('"', '')
-    return re.sub(r'\s*\+\s*', '+', k).strip()
+    # 'mod .. " + SHIFT + B"'  ->  'Super + Shift + B'
+    parts = [p.strip() for p in expr.replace("mod ..", "SUPER +").replace('"', "").split("+")]
+    mods = {"SUPER": "Super", "SHIFT": "Shift", "CTRL": "Ctrl", "ALT": "Alt"}
+    return " + ".join(mods.get(p, KEY_NAMES.get(p, p)) for p in parts if p)
 
-def pretty_action(rest):
-    if re.search(r',\s*\{[^}]*\}\)\s*$', rest):
-        rest = re.sub(r',\s*\{[^}]*\}\)\s*$', '', rest)
-    else:
-        rest = rest.rstrip()[:-1]
-    m = re.match(r'(\w+(?:\.\w+)*)\((.*)\)$', rest)
-    if not m:
-        return rest
-    name, args = m.groups()
-    if name == "exec_cmd":
-        a = args.strip()
-        a = {"terminal": "kitty", "launcher": "fuzzel"}.get(a, a)
-        a = re.sub(r'scripts\s*\.\.\s*"/([^"]+)"', r'\1', a)
-        a = re.sub(r'^\[\[|\]\]$', '', a).strip('"')
-        return "run: " + a
-    cleaned = re.sub(r'[{}()"]', '', args).strip()
-    return (name.replace(".", " ") + " " + cleaned).strip()
-
-rows = []
-try:
+def read_pages():
+    pages, section = {}, None
     for line in open(LUA):
         line = line.strip()
-        if not line.startswith("hl.bind(") or ", hl.dsp." not in line:
+        m = re.match(r"^-{20,}\s*(.+)$", line)
+        if m:
+            name = m.group(1).strip()
+            if name == FIRST_SECTION or section is not None:
+                section = name
+                pages.setdefault(section, [])
             continue
-        key_expr, rest = line[len("hl.bind("):].split(", hl.dsp.", 1)
+        if section is None or not line.startswith("hl.bind("):
+            continue
+        m = re.match(r'hl\.bind\((.*?"),\s*hl\.dsp\.', line)
+        if not m or m.group(1).count("..") > 1:   # loop bind, covered by EXTRA
+            continue
+        key_expr = m.group(1)
+        desc = line.rsplit("--", 1)[1].strip() if re.search(r"\)\s*--", line) else "(no description)"
         key = pretty_key(key_expr)
-        if ".." in key:   # loop-generated binds are listed manually below
-            continue
-        rows.append(f"{key:<24} {pretty_action(rest)}")
-except FileNotFoundError:
-    rows.append("hyprland.lua not found")
+        rows = pages[section]
+        # two keys for the same thing (Super + Space / Super + D) share one row
+        same = next((i for i, (_, d) in enumerate(rows) if d == desc), None)
+        if same is None:
+            rows.append((key, desc))
+        else:
+            rows[same] = (f"{rows[same][0]} / {key.rsplit(' + ', 1)[-1]}", desc)
+    for name, rows in EXTRA.items():
+        pages.setdefault(name, [])[:0] = rows
+    return pages
 
-# keep these in sync with hyprland.lua loops, home/qutebrowser.nix and the tmux block in home/home.nix
-rows += [
-    "--- generated in loops ---",
-    f"{'Mod+H/J/K/L':<24} focus left/down/up/right",
-    f"{'Mod+Shift+H/J/K/L':<24} move window left/down/up/right",
-    f"{'Mod+1..0':<24} go to workspace 1-10",
-    f"{'Mod+Shift+1..0':<24} send window to workspace 1-10",
-    "--- qutebrowser ---",
-    f"{',m / ,M':<24} play page / hinted link in mpv",
-    f"{',p / ,P / ,o':<24} pass: login / password / OTP",
-    f"{',d':<24} toggle dark page rendering",
-    f"{'xx':<24} hide/show bars",
-    f"{'Ctrl+E (in field)':<24} edit text in nvim",
-    "--- tmux (prefix Ctrl+A) ---",
-    f"{'prefix |  /  -':<24} split right / split below",
-    f"{'prefix h/j/k/l':<24} move between panes",
-    f"{'prefix ?':<24} list all tmux keys",
-]
+def fmt(rows, width):
+    return [f"{k:<{width}}  {d}" for k, d in rows]
 
-subprocess.run(
-    ["fuzzel", "--dmenu", "-p", "keys ", "--width", "80", "--lines", "24"],
-    input="\n".join(rows), text=True,
-)
+def show(prompt, lines):
+    r = subprocess.run(
+        ["fuzzel", "--dmenu", "-p", prompt, "--width", "70", "--lines", str(min(len(lines), 22))],
+        input="\n".join(lines), text=True, capture_output=True,
+    )
+    return r.stdout.strip() if r.returncode == 0 else None
+
+def main():
+    try:
+        pages = read_pages()
+    except FileNotFoundError:
+        show("error ", ["hyprland.lua not found"])
+        return
+    width = max(len(k) for rows in pages.values() for k, _ in rows)
+    others = [p for p in pages if p != FIRST_SECTION]
+    links = {f"›  {p.capitalize()}": p for p in others}
+    page = FIRST_SECTION
+    while True:
+        if page == FIRST_SECTION:
+            lines = fmt(pages[page], width) + [""] + list(links)
+            prompt = "apps  "
+        else:
+            lines = ["‹  back"] + fmt(pages[page], width)
+            prompt = f"{page}  "
+        pick = show(prompt, lines)
+        if pick is None:
+            return                      # Esc
+        if pick in links:
+            page = links[pick]
+        elif pick == "‹  back":
+            page = FIRST_SECTION
+        else:
+            return                      # picked a bind row
+
+main()

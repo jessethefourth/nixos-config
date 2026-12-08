@@ -98,9 +98,8 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", 
 
 ------------------------------------------------------------ window rules
 -- https://wiki.hypr.land/configuring/core/rules/window-rules/
--- workspaces: 1 terminal, 2 browser, 3 notes, 4 youtube, 5 lichess
+-- youtube always lands on ws4 and lichess on ws5, everything else opens where you are
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
-hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
 -- brave-yt windows open hidden on the scratchpad so they can load, then
 -- scripts/yt-open.sh moves them to ws4. matched by class because brave hands the
 -- window to its existing process, so an exec rule on the bind can miss it.
@@ -112,33 +111,46 @@ hl.window_rule({ name = "youtube-load-in-scratchpad", match = { class = "^brave-
 -- https://wiki.hypr.land/configuring/core/rules/layer-rules/
 hl.layer_rule({ name = "fuzzel-blur", match = { namespace = "^launcher$" }, blur = true, ignore_alpha = 0.1 })
 
------------------------------------------------------------- apps
--- binds:      https://wiki.hypr.land/configuring/core/binds/
+-- binds:       https://wiki.hypr.land/configuring/core/binds/
 -- dispatchers: https://wiki.hypr.land/configuring/core/dispatchers/
--- SUPER + / shows all of these (scripts/cheatsheet.py reads this file)
-hl.bind(mod .. " + Return",         hl.dsp.exec_cmd(terminal))
-hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("kitty tmux new-session -A -s main"))
-hl.bind(mod .. " + A",              hl.dsp.exec_cmd("kitty --class claude -d $HOME/code tmux new-session -A -s claude claude"))
-hl.bind(mod .. " + D",              hl.dsp.exec_cmd(launcher))
-hl.bind(mod .. " + space",          hl.dsp.exec_cmd(launcher))
-hl.bind(mod .. " + B",              hl.dsp.exec_cmd("qutebrowser"))
-hl.bind(mod .. " + SHIFT + B",      hl.dsp.exec_cmd("brave"))
-hl.bind(mod .. " + E",              hl.dsp.exec_cmd("kitty yazi"))
-hl.bind(mod .. " + G",              hl.dsp.exec_cmd("kitty lazygit"))
-hl.bind(mod .. " + P",              hl.dsp.exec_cmd(scripts .. "/passmenu.sh"))
-hl.bind(mod .. " + C",              hl.dsp.exec_cmd([[cliphist list | fuzzel --dmenu | cliphist decode | wl-copy]]))
-hl.bind(mod .. " + M",              hl.dsp.exec_cmd(scripts .. "/jazz-toggle.sh"))
-hl.bind(mod .. " + X",              hl.dsp.exec_cmd(scripts .. "/powermenu.sh"))
-hl.bind(mod .. " + Escape",         hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mod .. " + N",              hl.dsp.exec_cmd("makoctl dismiss"))
-hl.bind(mod .. " + SHIFT + N",      hl.dsp.exec_cmd("makoctl dismiss --all"))
+-- SUPER + / opens the cheat sheet (scripts/cheatsheet.py). it reads this file:
+-- every "-----  name" section below is a page, and the "-- text" at the end of
+-- a bind is what the sheet shows for it. binds made in loops are listed by hand
+-- in cheatsheet.py
+
+------------------------------------------------------------ apps
+-- everything here opens on the workspace you're on, except youtube (ws4) and lichess (ws5)
+hl.bind(mod .. " + Return",         hl.dsp.exec_cmd(terminal))                                   -- terminal
+hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("kitty tmux new-session -A -s main"))        -- terminal in tmux
+hl.bind(mod .. " + A",              hl.dsp.exec_cmd("kitty --class claude -d $HOME/code tmux new-session -A -s claude claude")) -- claude code
+hl.bind(mod .. " + space",          hl.dsp.exec_cmd(launcher))                                   -- app launcher
+hl.bind(mod .. " + D",              hl.dsp.exec_cmd(launcher))                                   -- app launcher
+hl.bind(mod .. " + B",              hl.dsp.exec_cmd("qutebrowser"))                              -- qutebrowser
+hl.bind(mod .. " + SHIFT + B",      hl.dsp.exec_cmd("brave"))                                    -- brave
+hl.bind(mod .. " + O",              hl.dsp.exec_cmd("obsidian"))                                 -- obsidian
+hl.bind(mod .. " + E",              hl.dsp.exec_cmd("kitty yazi"))                               -- files (yazi)
+hl.bind(mod .. " + G",              hl.dsp.exec_cmd("kitty lazygit"))                            -- lazygit
+hl.bind(mod .. " + T",              hl.dsp.exec_cmd("kitty nvtop"))                              -- nvtop
+-- youtube is a brave app window, loads hidden on the scratchpad, then lands on
+-- ws4 without moving you (scripts/yt-open.sh). lichess is its own qutebrowser
+hl.bind(mod .. " + Y",              hl.dsp.exec_cmd(scripts .. "/yt-open.sh"))                   -- youtube (ws4)
+hl.bind(mod .. " + SHIFT + C",      hl.dsp.exec_cmd("[workspace 5] " .. scripts .. "/qute-site.sh lichess https://lichess.org")) -- lichess (ws5)
+
+------------------------------------------------------------ tools
+-- grim: https://sr.ht/~emersion/grim/   slurp: https://github.com/emersion/slurp
+hl.bind(mod .. " + slash",     hl.dsp.exec_cmd(scripts .. "/cheatsheet.py"))                     -- this cheat sheet
+hl.bind(mod .. " + P",         hl.dsp.exec_cmd(scripts .. "/passmenu.sh"))                       -- passwords (pass)
+hl.bind(mod .. " + C",         hl.dsp.exec_cmd([[cliphist list | fuzzel --dmenu | cliphist decode | wl-copy]])) -- clipboard history
+hl.bind(mod .. " + M",         hl.dsp.exec_cmd(scripts .. "/jazz-toggle.sh"))                    -- jazz on / off
+hl.bind(mod .. " + N",         hl.dsp.exec_cmd("makoctl dismiss"))                               -- dismiss notification
+hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl dismiss --all"))                         -- dismiss all notifications
+hl.bind("Print",               hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))              -- screenshot region to clipboard
+hl.bind("SHIFT + Print",       hl.dsp.exec_cmd([[mkdir -p ~/Pictures && grim -g "$(slurp)" ~/Pictures/shot-$(date +%s).png]])) -- screenshot region to ~/Pictures
 
 ------------------------------------------------------------ windows
-hl.bind(mod .. " + Q",         hl.dsp.window.close())
-hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())
-hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
--- log out. under uwsm this ends the whole session cleanly
-hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
+hl.bind(mod .. " + Q",         hl.dsp.window.close())                                            -- close window
+hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())                                       -- fullscreen
+hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))                       -- float / tile
 
 -- focus with vim keys or arrows, add SHIFT to move the window
 local dirs = { H = "left", J = "down", K = "up", L = "right" }
@@ -146,10 +158,14 @@ for key, d in pairs(dirs) do
     hl.bind(mod .. " + " .. key,         hl.dsp.focus({ direction = d }))
     hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = d }))
 end
-hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
-hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
+hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))                                 -- focus (arrow keys)
+hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))                                -- focus (arrow keys)
+hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))                                   -- focus (arrow keys)
+hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))                                 -- focus (arrow keys)
+
+-- 272 = left click, 273 = right click
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })                         -- drag window
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })                         -- resize window
 
 ------------------------------------------------------------ workspaces
 -- SUPER + 1..0 switches, SUPER + SHIFT + 1..0 sends the window there
@@ -158,53 +174,35 @@ for i = 1, 10 do
     hl.bind(mod .. " + " .. key,           hl.dsp.focus({ workspace = i }))
     hl.bind(mod .. " + SHIFT + " .. key,   hl.dsp.window.move({ workspace = i }))
 end
-hl.bind(mod .. " + Tab",          hl.dsp.focus({ workspace = "previous" }))
-hl.bind(mod .. " + bracketright", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mod .. " + bracketleft",  hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + Tab",          hl.dsp.focus({ workspace = "previous" }))                      -- previous workspace
+hl.bind(mod .. " + bracketright", hl.dsp.focus({ workspace = "e+1" }))                           -- next workspace
+hl.bind(mod .. " + bracketleft",  hl.dsp.focus({ workspace = "e-1" }))                           -- prev workspace
+hl.bind(mod .. " + mouse_down",   hl.dsp.focus({ workspace = "e+1" }))                           -- next workspace
+hl.bind(mod .. " + mouse_up",     hl.dsp.focus({ workspace = "e-1" }))                           -- prev workspace
 
 -- scratchpad
-hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mod .. " + S",            hl.dsp.workspace.toggle_special("magic"))                      -- show / hide scratchpad
+hl.bind(mod .. " + SHIFT + S",    hl.dsp.window.move({ workspace = "special:magic" }))           -- send window to scratchpad
 
------------------------------------------------------------- mouse
--- 272 = left click, 273 = right click
-hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
-hl.bind(mod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
-hl.bind(mod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })
+------------------------------------------------------------ system
+hl.bind(mod .. " + X",         hl.dsp.exec_cmd(scripts .. "/powermenu.sh"))                      -- power menu
+hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd("hyprlock"))                                      -- lock screen
+-- under uwsm this ends the whole session cleanly
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))                                     -- log out
+hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"))               -- restart waybar
 
------------------------------------------------------------- screenshots
--- Print copies a region, SHIFT + Print saves it to ~/Pictures
--- grim: https://sr.ht/~emersion/grim/   slurp: https://github.com/emersion/slurp
-hl.bind("Print",         hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd([[mkdir -p ~/Pictures && grim -g "$(slurp)" ~/Pictures/shot-$(date +%s).png]]))
-
------------------------------------------------------------- media keys
+------------------------------------------------------------ media
 -- locked = still works on the lock screen
 -- wpctl: https://pipewire.pages.freedesktop.org/wireplumber/
 -- brightnessctl: https://github.com/Hummer12007/brightnessctl
 -- playerctl: https://github.com/altdesktop/playerctl
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
-hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
-hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
-
------------------------------------------------------------- misc
-
--- restart waybar
-hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"))
-
--- youtube opens as a brave app window (brave-yt, home/packages.nix), loads hidden
--- on the scratchpad, then lands on ws4 without moving you (scripts/yt-open.sh).
--- lichess keeps its own qutebrowser instance on ws5
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd(scripts .. "/yt-open.sh"))
-hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/.config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
-
--- keybind cheat sheet
-hl.bind(mod .. " + slash", hl.dsp.exec_cmd(scripts .. "/cheatsheet.py"))
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true }) -- volume up
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true }) -- volume down
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })                   -- mute
+hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })                   -- mute mic
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true }) -- brightness up
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true }) -- brightness down
+hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })                                             -- play / pause
+hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })                                             -- play / pause
+hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"),       { locked = true })                                             -- next track
+hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })                                             -- previous track
