@@ -1,0 +1,22 @@
+<!-- management/internet network for red and blue (target only while provisioning).
+     NAT to the internet; the libvirt hook drops forwarding to private ranges
+     (home LAN). DHCP hands out fixed addresses by MAC.
+     https://libvirt.org/formatnetwork.html#nat-based-network -->
+<network>
+  <name>lab-mgmt</name>
+  <forward mode='nat'/>
+  <bridge name='virbr-mgmt' stp='on' delay='0'/>
+  <dns>
+    <host ip='10.67.0.10'><hostname>red</hostname></host>
+    <host ip='10.67.0.20'><hostname>blue</hostname></host>
+    <host ip='10.67.0.30'><hostname>target</hostname></host>
+  </dns>
+  <ip address='10.67.0.1' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='10.67.0.100' end='10.67.0.150'/>
+      <host mac='52:54:00:67:00:10' name='red'    ip='10.67.0.10'/>
+      <host mac='52:54:00:67:00:20' name='blue'   ip='10.67.0.20'/>
+      <host mac='52:54:00:67:00:30' name='target' ip='10.67.0.30'/>
+    </dhcp>
+  </ip>
+</network>

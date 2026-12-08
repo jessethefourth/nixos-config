@@ -1,0 +1,10 @@
+# never commit disk images, isos, keys or passwords
+*.qcow2
+*.img
+*.iso
+*.7z
+*.raw
+passwords*
+*_ed25519*
+*.key
+*.pem

@@ -1,0 +1,8 @@
+<!-- attack network: red, blue (sensor), target. 10.66.0.0/24, static IPs.
+     no <forward> and no <ip>: no routing, no DHCP, and the host has no address here.
+     the libvirt hook sets ageing_time 0 on virbr-lab so blue sees every frame.
+     https://libvirt.org/formatnetwork.html#isolated-network-config -->
+<network>
+  <name>lab-isolated</name>
+  <bridge name='virbr-lab' stp='off' delay='0'/>
+</network>
