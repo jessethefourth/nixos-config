@@ -1,4 +1,4 @@
-# one palette for everything (kitty, tmux, fuzzel, waybar, hyprlock, mako, lazygit, qutebrowser)
+# one palette for everything (kitty, tmux, fuzzel, waybar, hyprlock, mako, lazygit, qutebrowser, virt-manager)
 # hex without the #, add it where needed: "#${c.bg}"
 # hyprland.lua isn't nix so it has these typed in by hand, keep it in sync
 {

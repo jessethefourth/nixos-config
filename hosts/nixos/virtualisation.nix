@@ -2,10 +2,48 @@
 # libvirt + qemu/kvm, managed with virt-manager / virsh as e4ght (no sudo, libvirtd group)
 # https://wiki.nixos.org/wiki/Libvirt
 # https://wiki.nixos.org/wiki/Virt-manager
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
   user = "e4ght";
+  c = import ../../home/colors.nix;
+
+  # ---- virt-manager in the desktop palette
+  # a gtk3 theme only virt-manager sees, the rest of the desktop stays untouched
+  vmTheme = pkgs.writeTextDir "share/themes/lab-navy/gtk-3.0/gtk.css" ''
+    @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+    @define-color bg #${c.bg};
+    @define-color surface #${c.surface};
+    @define-color fg #${c.fg};
+    @define-color accent #${c.accent};
+    @define-color accent2 #${c.accent2};
+    @define-color raised mix(@bg, @surface, 0.5);
+    ${builtins.readFile ./virt-manager-theme.css}
+  '';
+
+  # "4169e1" -> "0.254902, 0.411765, 0.882353" for the cairo calls below
+  rgb = hex: lib.concatMapStringsSep ", "
+    (i: toString (lib.fromHexString (builtins.substring i 2 hex) / 255.0)) [ 0 2 4 ];
+
+  virtManager = pkgs.virt-manager.overrideAttrs (old: {
+    # colors virt-manager hard-codes, so no theme can reach them:
+    # the new-vm wizard header (its css is added at USER priority, after ~/.config/gtk-3.0/gtk.css)
+    # and the cpu sparklines in the vm list (raw cairo)
+    # --replace-fail: the rebuild errors out if an update moves these, instead of quietly going teal again
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace virtManager/config.py \
+        --replace-fail "color: white" "color: #${c.fg}" \
+        --replace-fail "#59B0E2" "#${c.accent2}" \
+        --replace-fail "#0072A8" "#${c.surface}"
+      substituteInPlace virtManager/lib/graphwidgets.py \
+        --replace-fail "set_source_rgb(0.8828125, 0.8671875, 0.8671875)" "set_source_rgb(${rgb c.surface})" \
+        --replace-fail "set_source_rgb(0.421875, 0.640625, 0.73046875)" "set_source_rgb(${rgb c.accent2})" \
+        --replace-fail "set_source_rgba(0.71484375, 0.84765625, 0.89453125, 0.5)" "set_source_rgba(${rgb c.accent}, 0.5)"
+    '';
+    preFixup = old.preFixup + ''
+      gappsWrapperArgs+=(--set GTK_THEME lab-navy --prefix XDG_DATA_DIRS : "${vmTheme}/share")
+    '';
+  });
 
   # runs as root whenever a libvirt network starts/stops. args: <network> <operation> ...
   # https://libvirt.org/hooks.html#etc-libvirt-hooks-network
@@ -48,7 +86,10 @@ in
     hooks.network."lab" = labNetHook;
   };
 
-  programs.virt-manager.enable = true;           # also brings virt-install
+  programs.virt-manager = {
+    enable = true;                               # also brings virt-install
+    package = virtManager;                       # themed, see the let block
+  };
   virtualisation.spiceUSBRedirection.enable = true;
 
   users.users.${user}.extraGroups = [ "libvirtd" "kvm" ];

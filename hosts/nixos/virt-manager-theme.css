@@ -1,0 +1,94 @@
+/* gtk3 theme for virt-manager only (GTK_THEME=lab-navy is set in its wrapper,
+ * see virtualisation.nix). sits on top of adwaita-dark and repaints it in the
+ * desktop palette. @bg @surface @fg @accent @accent2 @raised come from
+ * home/colors.nix, virtualisation.nix prepends them along with the @import
+ *
+ * adwaita's real selectors, if something is still grey:
+ *   gresource extract <gtk3>/lib/libgtk-3.so.0 /org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css
+ * live poking: GTK_DEBUG=interactive virt-manager
+ */
+
+/* named colors, for the few places that look them up */
+@define-color theme_bg_color @bg;
+@define-color theme_fg_color @fg;
+@define-color theme_base_color @bg;
+@define-color theme_text_color @fg;
+@define-color theme_selected_bg_color @accent;
+@define-color theme_selected_fg_color #ffffff;
+@define-color insensitive_bg_color @bg;
+@define-color borders @surface;
+
+* { font-family: "JetBrainsMono Nerd Font"; text-shadow: none; -gtk-icon-shadow: none; }
+*:focus { outline-color: alpha(@accent2, 0.5); }
+*:disabled { color: alpha(@fg, 0.4); }
+link, *:link { color: @accent2; }
+
+/* ---------------------------------------------------------------- surfaces */
+window, dialog, .background, notebook > stack, viewport,
+window:backdrop, .background:backdrop { background-color: @bg; color: @fg; }
+
+headerbar, .titlebar, menubar, toolbar, .toolbar, .inline-toolbar, actionbar {
+  background: @bg; color: @fg; border-color: @surface; box-shadow: none; }
+headerbar .title { color: @accent2; }
+
+separator { background-color: @surface; }
+scrolledwindow, frame > border, .frame { border-color: @surface; }
+
+/* ---------------------------------------------------------------- lists (vm list, hardware sidebar) */
+.view, treeview.view, iconview, list, row, .sidebar { background-color: @bg; color: @fg; }
+.view:backdrop, treeview.view:backdrop, list:backdrop, row:backdrop { background-color: @bg; color: alpha(@fg, 0.85); }
+treeview.view:hover, row:hover { background-color: alpha(@surface, 0.6); }
+.view:selected, treeview.view:selected, row:selected, *:selected, selection { background-color: @accent; color: #ffffff; }
+.view:selected:backdrop, row:selected:backdrop, *:selected:backdrop { background-color: alpha(@accent, 0.6); color: #ffffff; }
+treeview.view header button { background: @raised; color: @accent2; border-color: @surface; }
+treeview.view.expander { color: @accent2; }
+
+/* ---------------------------------------------------------------- text areas
+ * adwaita uses ".view text", which outranks a plain "textview text" */
+textview.view text, textview.view text:backdrop, textview.view border { background-color: @raised; color: @fg; }
+textview.view text:disabled, textview.view text:disabled:backdrop { background-color: @bg; color: alpha(@fg, 0.4); }
+
+/* ---------------------------------------------------------------- inputs + buttons */
+button, combobox button, spinbutton button, entry, spinbutton,
+button:backdrop, combobox button:backdrop, entry:backdrop, spinbutton:backdrop {
+  background-image: none; background-color: @raised; color: @fg; border-color: @surface; box-shadow: none; }
+/* adwaita paints hover/pressed with background-image, so every state has to clear it */
+button:hover, combobox button:hover { background-image: none; background-color: @surface; }
+button:checked, button:active { background-image: none; background-color: @accent; border-color: @accent; color: #ffffff; }
+entry:focus, spinbutton:focus { border-color: @accent; box-shadow: inset 0 0 0 1px @accent; }
+
+button.suggested-action { background-image: none; background-color: @accent; border-color: @accent; color: #ffffff; }
+button.destructive-action { background-image: none; background-color: #8b2a3a; border-color: #8b2a3a; color: #ffffff; }
+
+/* toolbar icons stay flat, the active toggle gets an underline like waybar's workspaces */
+button.flat, toolbar button, headerbar button,
+button.flat:backdrop, toolbar button:backdrop, headerbar button:backdrop { background-color: transparent; border-color: transparent; }
+toolbar button:hover, headerbar button:hover, button.flat:hover { background-image: none; background-color: @surface; }
+toolbar button:checked, headerbar button:checked { background-image: none; background-color: @surface; border-color: transparent; box-shadow: inset 0 -2px @accent; color: @accent2; }
+
+/* insensitive: adwaita fills these with grey image()s */
+button:disabled, button:disabled:backdrop, button.suggested-action:disabled, button.suggested-action:disabled:backdrop,
+entry:disabled, entry:disabled:backdrop, spinbutton:disabled, combobox button:disabled, .view:disabled {
+  background-image: none; background-color: @bg; border-color: @surface; color: alpha(@fg, 0.4); }
+
+check, radio { background-image: none; background-color: @raised; border-color: @surface; }
+check:checked, radio:checked, check:checked:backdrop, radio:checked:backdrop { background-color: @accent; border-color: @accent; color: #ffffff; }
+switch:checked { background-color: @accent; border-color: @accent; }
+progressbar progress, scale highlight, levelbar block.filled { background-color: @accent; border-color: @accent; }
+
+/* ---------------------------------------------------------------- tabs */
+notebook { border: none; }
+notebook > header, notebook > header:backdrop { background-color: @bg; border: none; box-shadow: inset 0 -1px @surface; }
+notebook > stack:not(:only-child), notebook > stack:not(:only-child):backdrop { background-color: @bg; }
+notebook > header tab { color: alpha(@fg, 0.7); }
+notebook > header tab:checked { color: @accent2; box-shadow: inset 0 -2px @accent; }
+
+/* ---------------------------------------------------------------- menus, popovers, tooltips (same look as mako/fuzzel) */
+menu, .menu, .context-menu, popover, popover.background { background-color: @bg; color: @fg; border: 1px solid @accent; }
+menuitem:hover, modelbutton:hover, popover modelbutton:hover { background-color: @accent; color: #ffffff; }
+menubar > menuitem:hover { box-shadow: inset 0 -2px @accent; color: @accent2; background: none; }
+tooltip, tooltip.background { background-color: alpha(@bg, 0.95); border: 1px solid @accent; color: @fg; }
+
+scrollbar { background: transparent; border: none; }
+scrollbar slider { background-color: @surface; }
+scrollbar slider:hover { background-color: @accent; }
