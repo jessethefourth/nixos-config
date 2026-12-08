@@ -1,5 +1,6 @@
--- Hyprland (Lua) -- managed from ~/nixos-config/hypr/hyprland.lua
--- Docs: https://wiki.hypr.land/Configuring/Start/
+-- hyprland config (lua). lives in ~/nixos-config/hypr/, symlinked into ~/.config/hypr
+-- save and hyprland reloads it, no rebuild needed
+-- wiki: https://wiki.hypr.land/configuring/
 
 local mod      = "SUPER"
 local terminal = "kitty"
@@ -7,9 +8,12 @@ local launcher = "fuzzel"
 local scripts  = "$HOME/.config/hypr/scripts"
 
 ------------------------------------------------------------ monitors
+-- https://wiki.hypr.land/configuring/core/monitors/
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "1.0" })
 
 ------------------------------------------------------------ environment
+-- https://wiki.hypr.land/configuring/core/environment-variables/
+-- cursor has to match home.pointerCursor in home/home.nix
 hl.env("XCURSOR_THEME", "Nordzy-catppuccin-frappe-sapphire-lefthand")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_THEME", "Nordzy-catppuccin-frappe-sapphire-lefthand")
@@ -18,6 +22,9 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 
 ------------------------------------------------------------ autostart
+-- https://wiki.hypr.land/configuring/core/autostart/
+-- swaybg:   https://github.com/swaywm/swaybg
+-- cliphist: https://github.com/sentriz/cliphist
 hl.on("hyprland.start", function()
     hl.exec_cmd("swaybg -i $HOME/.config/hypr/wallpaper.jpg -m fill")
     hl.exec_cmd("waybar")
@@ -30,6 +37,7 @@ hl.on("hyprland.start", function()
 end)
 
 ------------------------------------------------------------ look and feel
+-- all the variables: https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
         gaps_in = 2,
@@ -41,7 +49,7 @@ hl.config({
         },
         resize_on_border = true,
         allow_tearing = false,
-        layout = "dwindle",
+        layout = "dwindle",  -- https://wiki.hypr.land/configuring/layouts/dwindle-layout/
     },
     decoration = {
         rounding = 10,
@@ -53,25 +61,34 @@ hl.config({
 
     animations = { enabled = true },
 
-    -- NOTE: verify these keys against the wiki for your Hyprland version
+    -- only does anything with layout = "scrolling" (same for the colresize binds below)
+    -- double check these keys against the wiki when hyprland updates
+    -- https://wiki.hypr.land/configuring/layouts/scrolling-layout/
     scrolling = { column_width = 0.6, fullscreen_on_one_column = true },
 
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
-        focus_on_activate = false,  -- background apps can't steal focus
+        focus_on_activate = false,  -- don't let background apps steal focus
     },
 
     input = {
         kb_layout = "us",
         follow_mouse = 1,
         sensitivity = 0.5,
-        repeat_rate = 50,           -- fast key repeat for a keyboard-first setup
+        repeat_rate = 50,           -- fast key repeat
         repeat_delay = 250,
         touchpad = { natural_scroll = true },
     },
 })
+
+-- 3 finger swipe switches workspaces
+-- https://wiki.hypr.land/configuring/core/binds/gestures/
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+-- thinkpad trackpoint. hold middle click (274) + move to scroll
+-- device names: `hyprctl devices`
+-- https://wiki.hypr.land/configuring/core/binds/devices/per-device/
 hl.device({
     name = "tpps/2-elan-trackpoint",
     sensitivity = 0.4,
@@ -80,7 +97,8 @@ hl.device({
     scroll_button = 274,
 })
 
--- Snappy animations: short durations, one bezier, no springs
+-- quick animations, one curve, no springs
+-- https://wiki.hypr.land/configuring/core/animations/
 hl.curve("ease", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
 hl.animation({ leaf = "global",     enabled = true, speed = 3, bezier = "ease" })
 hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "ease", style = "popin 90%" })
@@ -88,12 +106,16 @@ hl.animation({ leaf = "border",     enabled = true, speed = 3, bezier = "ease" }
 hl.animation({ leaf = "fade",       enabled = true, speed = 3, bezier = "ease" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", style = "slide" })
 
------------------------------------------------------------- rules
--- Workspace map: 1 terminal, 2 browser, 3 notes/editor, 4 youtube
+------------------------------------------------------------ window rules
+-- https://wiki.hypr.land/configuring/core/rules/window-rules/
+-- workspaces: 1 terminal, 2 browser, 3 notes, 4 youtube, 5 lichess
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
 
 ------------------------------------------------------------ apps
+-- binds:      https://wiki.hypr.land/configuring/core/binds/
+-- dispatchers: https://wiki.hypr.land/configuring/core/dispatchers/
+-- SUPER + / shows all of these (scripts/cheatsheet.py reads this file)
 hl.bind(mod .. " + Return",         hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("kitty tmux new-session -A -s main"))
 hl.bind(mod .. " + A",              hl.dsp.exec_cmd("kitty --class claude -d $HOME/code tmux new-session -A -s claude claude"))
@@ -117,7 +139,7 @@ hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())
 hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 
--- focus: vim keys + arrows; SHIFT moves the window
+-- focus with vim keys or arrows, add SHIFT to move the window
 local dirs = { H = "left", J = "down", K = "up", L = "right" }
 for key, d in pairs(dirs) do
     hl.bind(mod .. " + " .. key,         hl.dsp.focus({ direction = d }))
@@ -128,13 +150,13 @@ hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
 
--- scrolling layout: column width
+-- column width (scrolling layout only)
 hl.bind(mod .. " + minus", hl.dsp.layout("colresize -0.1"))
 hl.bind(mod .. " + equal", hl.dsp.layout("colresize +0.1"))
 hl.bind(mod .. " + R",     hl.dsp.layout("colresize +conf"))
 
 ------------------------------------------------------------ workspaces
--- SUPER+1..0 switch, SUPER+SHIFT+1..0 send window
+-- SUPER + 1..0 switches, SUPER + SHIFT + 1..0 sends the window there
 for i = 1, 10 do
     local key = i % 10
     hl.bind(mod .. " + " .. key,           hl.dsp.focus({ workspace = i }))
@@ -149,16 +171,23 @@ hl.bind(mod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 ------------------------------------------------------------ mouse
+-- 272 = left click, 273 = right click
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })
 
 ------------------------------------------------------------ screenshots
+-- Print copies a region, SHIFT + Print saves it to ~/Pictures
+-- grim: https://sr.ht/~emersion/grim/   slurp: https://github.com/emersion/slurp
 hl.bind("Print",         hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd([[mkdir -p ~/Pictures && grim -g "$(slurp)" ~/Pictures/shot-$(date +%s).png]]))
 
 ------------------------------------------------------------ media keys
+-- locked = still works on the lock screen
+-- wpctl: https://pipewire.pages.freedesktop.org/wireplumber/
+-- brightnessctl: https://github.com/Hummer12007/brightnessctl
+-- playerctl: https://github.com/altdesktop/playerctl
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
 hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
@@ -170,10 +199,12 @@ hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"), { lock
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
------------------------------------------------------------- qutebrowser site windows
+------------------------------------------------------------ misc
 
--- restart the bar (also runs automatically after `rebuild`)
+-- restart waybar (`rebuild` does this too)
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("pkill waybar; waybar"))
+
+-- youtube and lichess each get their own qutebrowser instance + workspace
 hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4] $HOME/nixos-config/hypr/scripts/qute-site.sh youtube https://www.youtube.com"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/nixos-config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 

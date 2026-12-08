@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# usage: qute-site.sh <name> <url>  -- separate qutebrowser instance per site
+# usage: qute-site.sh <name> <url>
+# opens <url> in its own qutebrowser instance (own cookies/history/session),
+# config + quickmarks symlinked from the main one
+# --basedir: https://qutebrowser.org/doc/qutebrowser.1.html
 name=$1; url=$2
 base="$HOME/.local/share/qute-$name"
 mkdir -p "$base/config"

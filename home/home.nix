@@ -1,8 +1,12 @@
+# home-manager config, everything user-level lives here
+# manual:  https://nix-community.github.io/home-manager/
+# options: https://nix-community.github.io/home-manager/options.xhtml
 { config, pkgs, lib, ... }:
 
 let
   repo = "${config.home.homeDirectory}/nixos-config";
 
+  # brave in --app mode. the flags stop it throttling video/timers when the window is in the background
   mkBrave = url: pkgs.writeShellScript "brave-app" ''
     exec ${pkgs.brave}/bin/brave --app=${url} \
       --disable-renderer-backgrounding \
@@ -11,7 +15,7 @@ let
   '';
   script = path: { source = path; executable = true; };
 
-  # Palette (matches your royal-blue Hyprland borders)
+  # colors, same royal blue as the hyprland borders
   bg = "0b1220"; fg = "c9d6f2"; accent = "4169e1"; accent2 = "8fb8ff";
 in
 {
@@ -28,13 +32,14 @@ in
   };
 
   # ------------------------------------------------------------------ packages
+  # search: https://search.nixos.org/packages
   home.packages = with pkgs; [
-    # Apps
+    # apps
     brave obsidian haruna kdePackages.dolphin
     (writeShellScriptBin "brave-yt" ''exec ${mkBrave "https://www.youtube.com"} "$@"'')
     (writeShellScriptBin "brave-chess" ''exec ${mkBrave "https://www.chess.com"} "$@"'')
 
-    # Hyprland essentials (hyprland/hyprlock come from system programs.*)
+    # hyprland stuff (hyprland + hyprlock themselves come from the system config)
     hypridle fuzzel swaybg grim slurp wl-clipboard cliphist brightnessctl
     playerctl wireplumber libnotify pavucontrol networkmanagerapplet
     mako polkit_gnome quickshell
@@ -42,36 +47,37 @@ in
       exec ${polkit_gnome}/libexec/polkit-gnome-authentication-agent-1
     '')
 
-    # Shell quality of life
+    # cli tools
     ripgrep fd jq yq-go tree unzip zip p7zip dust duf procs tlrc gdu
     rustormy microfetch yt-dlp
 
-    # Git / GitHub
+    # git
     delta lazydocker
 
-    # Claude Code style agent workflows
-    claude-code        # unfree, already allowed
+    # ai agents
+    claude-code
     nodejs pnpm bun
-    opencode           # optional: other terminal agents to compare
+    opencode
     aider-chat
     gemini-cli
-    ollama             # local models for benchmarking/offline
+    ollama             # local models
 
-    # AI benchmarking / perf
+    # benchmarking
     uv hyperfine oha duckdb visidata nvtopPackages.full
-    # lm-eval, inspect-ai, lighteval, promptfoo: install per-project via
-    # `nix develop .#bench` + uv (they change too fast for nixpkgs)
+    # lm-eval, inspect-ai, lighteval, promptfoo move too fast for nixpkgs,
+    # install those per project with `nix develop .#bench` + uv
 
-    # Programming toolchains
+    # toolchains
     gcc gnumake cmake pkg-config clang-tools gdb
     rustup go python3 just
     shellcheck shfmt stylua tree-sitter
 
-    # Nix tooling
+    # nix tools
     nil nixd nixfmt statix deadnix nix-tree nvd
   ];
 
   # ------------------------------------------------------------------ theming
+  # https://nix-community.github.io/home-manager/options.xhtml#opt-home.pointerCursor
   home.pointerCursor = {
     package = pkgs.nordzy-cursor-theme;
     name = "Nordzy-catppuccin-frappe-sapphire-lefthand";
@@ -84,7 +90,9 @@ in
   };
   dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
 
-  # ------------------------------------------------------------------ git & friends
+  # ------------------------------------------------------------------ git
+  # https://git-scm.com/docs/git-config
+  # delta: https://dandavison.github.io/delta/
   programs.git = {
     enable = true;
     lfs.enable = true;
@@ -101,6 +109,7 @@ in
     };
   };
 
+  # https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
   programs.lazygit = {
     enable = true;
     settings = {
@@ -117,10 +126,14 @@ in
     };
   };
 
+  # https://cli.github.com/manual/
+  # https://github.com/dlvhdr/gh-dash
   programs.gh = { enable = true; settings.git_protocol = "ssh"; };
   programs.gh-dash.enable = true;
 
   # ------------------------------------------------------------------ passwords
+  # https://www.passwordstore.org/
+  # gpg-agent: https://www.gnupg.org/documentation/manuals/gnupg/Agent-Options.html
   programs.password-store = {
     enable = true;
     package = pkgs.pass.withExtensions (e: [ e.pass-otp e.pass-update ]);
@@ -130,8 +143,8 @@ in
   services.gpg-agent = {
     enable = true;
     pinentry.package = pkgs.pinentry-qt;
-    defaultCacheTtl = 3600;
-    maxCacheTtl = 86400;
+    defaultCacheTtl = 3600;  # 1 hour
+    maxCacheTtl = 86400;     # 1 day
   };
 
   # ------------------------------------------------------------------ shell
@@ -148,15 +161,17 @@ in
       ".." = "cd ..";
     };
   };
-  programs.starship.enable = true;
-  programs.zoxide.enable = true;
-  programs.fzf.enable = true;
-  programs.bat.enable = true;
-  programs.eza = { enable = true; icons = "auto"; git = true; };
-  programs.direnv = { enable = true; nix-direnv.enable = true; };
-  programs.btop.enable = true;
-  programs.yazi = { enable = true; enableBashIntegration = true; shellWrapperName = "y"; };
+  programs.starship.enable = true;   # https://starship.rs/config/
+  programs.zoxide.enable = true;     # https://github.com/ajeetdsouza/zoxide
+  programs.fzf.enable = true;        # https://junegunn.github.io/fzf/
+  programs.bat.enable = true;        # https://github.com/sharkdp/bat
+  programs.eza = { enable = true; icons = "auto"; git = true; };   # https://eza.rocks/
+  programs.direnv = { enable = true; nix-direnv.enable = true; };  # https://direnv.net/  https://github.com/nix-community/nix-direnv
+  programs.btop.enable = true;       # https://github.com/aristocratos/btop
+  programs.yazi = { enable = true; enableBashIntegration = true; shellWrapperName = "y"; };  # https://yazi-rs.github.io/docs/configuration/overview
 
+  # https://man.openbsd.org/tmux
+  # https://github.com/tmux/tmux/wiki
   programs.tmux = {
     enable = true;
     prefix = "C-a";
@@ -182,6 +197,8 @@ in
     '';
   };
 
+  # https://neovim.io/doc/
+  # extraPackages = language servers + tools nvim can see on its PATH
   programs.neovim = {
     enable = true;
     defaultEditor = true;
@@ -193,6 +210,8 @@ in
     ];
   };
 
+  # https://mpv.io/manual/stable/
+  # sponsorblock: https://github.com/po5/mpv_sponsorblock
   programs.mpv = {
     scripts = [ pkgs.mpvScripts.sponsorblock ];
     enable = true;
@@ -200,6 +219,7 @@ in
   };
 
   # ------------------------------------------------------------------ terminal
+  # https://sw.kovidgoyal.net/kitty/conf/
   programs.kitty = {
     enable = true;
     font = { name = "JetBrainsMono Nerd Font"; size = 11; };
@@ -226,6 +246,7 @@ in
   };
 
   # ------------------------------------------------------------------ launcher / bar / lock
+  # https://codeberg.org/dnkl/fuzzel  (man fuzzel.ini)
   programs.fuzzel = {
     enable = true;
     settings = {
@@ -238,6 +259,7 @@ in
     };
   };
 
+  # https://github.com/Alexays/Waybar/wiki
   programs.waybar = {
     enable = true;
     settings.mainBar = {
@@ -265,6 +287,7 @@ in
     '';
   };
 
+  # https://wiki.hypr.land/hypr-ecosystem/user/hyprlock/
   programs.hyprlock = {
     enable = true;
     settings = {
@@ -293,6 +316,7 @@ in
   };
 
   # ------------------------------------------------------------------ default apps
+  # https://specifications.freedesktop.org/mime-apps-spec/latest/
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
@@ -304,8 +328,8 @@ in
 
   # ------------------------------------------------------------------ dotfiles
   xdg.configFile = {
-    # Out-of-store symlink: edit hypr/hyprland.lua in the repo and Hyprland
-    # live-reloads it with no rebuild. Still tracked by git.
+    # symlinked straight to the repo (not the nix store) so I can edit
+    # hypr/hyprland.lua and hyprland reloads it live, no rebuild needed
     "hypr/hyprland.lua".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/hypr/hyprland.lua";
 
@@ -313,6 +337,8 @@ in
     "hypr/scripts/jazz-toggle.sh" = script ../hypr/scripts/jazz-toggle.sh;
     "hypr/scripts/passmenu.sh" = script ../hypr/scripts/passmenu.sh;
 
+    # lock at 5 min, screen off at 5.5, suspend at 15
+    # https://wiki.hypr.land/hypr-ecosystem/user/hypridle/
     "hypr/hypridle.conf".text = ''
       general {
         lock_cmd = pidof hyprlock || hyprlock
@@ -324,6 +350,7 @@ in
       listener { timeout = 900  on-timeout = systemctl suspend }
     '';
 
+    # https://github.com/emersion/mako  (man 5 mako)
     "mako/config".text = ''
       font=JetBrainsMono Nerd Font 10
       background-color=#${bg}ee

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SUPER + / : searchable list of every keybind
+# reads hl.bind lines from hyprland.lua, loop binds + qutebrowser/tmux keys are listed by hand at the bottom
+# fuzzel: https://codeberg.org/dnkl/fuzzel
 import os, re, subprocess
 
 LUA = os.path.expanduser("~/nixos-config/hypr/hyprland.lua")
@@ -39,6 +42,7 @@ try:
 except FileNotFoundError:
     rows.append("hyprland.lua not found")
 
+# keep these in sync with hyprland.lua loops, home/qutebrowser.nix and the tmux block in home/home.nix
 rows += [
     "--- generated in loops ---",
     f"{'Mod+H/J/K/L':<24} focus left/down/up/right",

@@ -1,3 +1,5 @@
+# flakes:        https://wiki.nixos.org/wiki/Flakes
+# home-manager:  https://nix-community.github.io/home-manager/index.xhtml#sec-flakes-nixos-module
 {
   description = "e4ght's NixOS + Home Manager";
 
@@ -32,8 +34,12 @@
 
       formatter.${system} = pkgs.nixfmt;
 
+      # dev shells, enter with `nix develop .#<name>`
+      # https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-develop
       devShells.${system} = {
-        # `nix develop .#tauri` -> desktop app dev (Tauri v2: Rust backend + web UI)
+        # tauri v2 desktop apps (rust backend + web ui)
+        # https://v2.tauri.app/start/prerequisites/
+        # https://wiki.nixos.org/wiki/Tauri
         tauri = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
             pkg-config gobject-introspection cargo rustc rustfmt clippy
@@ -49,7 +55,8 @@
           '';
         };
 
-        # `nix develop .#bench` -> AI benchmarking (pip/uv wheels need these libs)
+        # ai benchmarking. pip/uv wheels need libstdc++ and zlib to load
+        # https://docs.astral.sh/uv/
         bench = pkgs.mkShell {
           packages = with pkgs; [ python3 uv hyperfine oha duckdb visidata ];
           LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [

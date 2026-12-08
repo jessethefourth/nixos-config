@@ -1,20 +1,25 @@
-# Copy /etc/nixos/hardware-configuration.nix into this directory first.
+# system config. most of my stuff lives in home/home.nix instead
+# manual:  https://nixos.org/manual/nixos/stable/
+# options: https://search.nixos.org/options
 { config, pkgs, ... }:
 
 {
   imports = [ ./hardware-configuration.nix ];
 
-  # ---------------------------------------------------------------- Nix itself
+  # ---------------------------------------------------------------- nix
+  # https://nix.dev/manual/nix/stable/command-ref/conf-file
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
   };
   nixpkgs.config.allowUnfree = true;
 
-  # Run unpatched binaries (uv-downloaded Pythons, npm native deps, etc.)
+  # lets random prebuilt binaries run (uv pythons, npm native deps, etc)
+  # https://github.com/nix-community/nix-ld
   programs.nix-ld.enable = true;
 
-  # `nh os switch` + automatic cleanup
+  # `nh os switch` + auto garbage collection
+  # https://github.com/nix-community/nh
   programs.nh = {
     enable = true;
     flake = "/home/e4ght/nixos-config";
@@ -24,12 +29,14 @@
     };
   };
 
-  # ---------------------------------------------------------------- Boot
+  # ---------------------------------------------------------------- boot
+  # https://wiki.nixos.org/wiki/Bootloader
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # ---------------------------------------------------------------- Network / locale
+  # ---------------------------------------------------------------- network / locale
+  # https://wiki.nixos.org/wiki/NetworkManager
   networking.hostName = "nixos";
   networking.networkmanager.enable = true;
 
@@ -47,10 +54,13 @@
     LC_TIME = "en_US.UTF-8";
   };
 
-  # ---------------------------------------------------------------- Desktop
-  services.xserver.enable = true; # keeps xkb layout applying
+  # ---------------------------------------------------------------- desktop
+  # https://wiki.hypr.land/nix/installing-hyprland-on-nixos/
+  services.xserver.enable = true; # keeps the xkb layout applying
   services.xserver.xkb = { layout = "us"; variant = ""; };
 
+  # sddm, auto login straight into hyprland
+  # https://wiki.nixos.org/wiki/SDDM
   services.displayManager = {
     sddm = { enable = true; wayland.enable = true; };
     defaultSession = "hyprland";
@@ -58,25 +68,27 @@
   };
 
   programs.hyprland.enable = true;
-  programs.hyprlock.enable = true; # PAM entry for hyprlock
+  programs.hyprlock.enable = true; # adds the PAM entry hyprlock needs
   security.polkit.enable = true;
-  programs.dconf.enable = true;    # needed by Home Manager's GTK settings
+  programs.dconf.enable = true;    # home-manager's gtk settings need this
   xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-  environment.sessionVariables.NIXOS_OZONE_WL = "1";
+  environment.sessionVariables.NIXOS_OZONE_WL = "1"; # electron/chromium apps run native wayland
 
+  # https://wiki.nixos.org/wiki/Fonts
   fonts.packages = with pkgs; [
     noto-fonts
     noto-fonts-color-emoji
     nerd-fonts.jetbrains-mono
   ];
 
-  # ---------------------------------------------------------------- Hardware / services
-  services.printing.enable = true;
+  # ---------------------------------------------------------------- hardware / services
+  services.printing.enable = true;              # https://wiki.nixos.org/wiki/Printing
   services.libinput.enable = true;
-  services.udisks2.enable = true;               # USB drives / backup disk
+  services.udisks2.enable = true;               # usb drives + backup disk
   services.upower.enable = true;                # battery info for waybar
   services.power-profiles-daemon.enable = true; # powerprofilesctl
 
+  # https://wiki.nixos.org/wiki/PipeWire
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -86,28 +98,33 @@
     pulse.enable = true;
   };
 
-  # Containers (benchmark harnesses, sandboxes for agent runs)
+  # containers for benchmark harnesses + sandboxing agent runs
+  # https://wiki.nixos.org/wiki/Podman
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
     defaultNetwork.settings.dns_enabled = true;
   };
 
-  # ---------------------------------------------------------------- User
+  # ---------------------------------------------------------------- user
   users.users.e4ght = {
     isNormalUser = true;
     description = "Jesse Grubb I.V.";
     extraGroups = [ "networkmanager" "wheel" "video" ];
   };
 
-  # Only bare essentials at system level; everything else lives in home/home.nix
+  # just the essentials here, everything else is in home/home.nix
   environment.systemPackages = with pkgs; [ git curl wget vim ];
 
-  # ---------------------------------------------------------------- Backups
-  # Home dir -> restic repo. Edit `repository`, then create the password file:
+  # ---------------------------------------------------------------- backups
+  # restic, home dir -> external drive, daily
+  # https://wiki.nixos.org/wiki/Restic
+  # https://restic.readthedocs.io/en/stable/060_forget.html  (prune policy)
+  #
+  # password file setup:
   #   sudo mkdir -p /etc/nixos-secrets
   #   echo "<passphrase>" | sudo tee /etc/nixos-secrets/restic-pw && sudo chmod 600 /etc/nixos-secrets/restic-pw
-  # Keep that passphrase in your password manager. Without it the backup is unreadable.
+  # keep the passphrase in pass. lose it and the backups are unreadable
   services.restic.backups.home = {
     paths = [ "/home/e4ght" ];
     exclude = [
@@ -118,12 +135,14 @@
       "**/target"
       "**/.venv"
     ];
-    repository = "/run/media/e4ght/BACKUP/restic"; # <- your external drive (or sftp:/b2:/s3:)
+    repository = "/run/media/e4ght/BACKUP/restic"; # external drive (could also be sftp:/b2:/s3:)
     passwordFile = "/etc/nixos-secrets/restic-pw";
     initialize = true;
     timerConfig = { OnCalendar = "daily"; Persistent = true; };
     pruneOpts = [ "--keep-daily 7" "--keep-weekly 4" "--keep-monthly 6" ];
   };
 
+  # don't change this, it's not the nixos version
+  # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion
   system.stateVersion = "26.05";
 }
