@@ -18,11 +18,11 @@
       gh = "https://github.com";
       claude = "https://claude.ai";
       yt = "https://www.youtube.com";
-      chess = "https://www.chess.com";
+      lichess = "https://lichess.org";
     };
 
     settings = {
-      auto_save.session = true;
+      auto_save.session = false;
       content = {
         autoplay = false;
         blocking.method = "auto"; # Brave adblock if python `adblock` is present, else hosts
@@ -37,7 +37,7 @@
       scrolling.smooth = false; # snappier on a keyboard
       statusbar.show = "in-mode";
       tabs = { show = "multiple"; position = "top"; last_close = "close"; };
-      url = { default_page = "about:blank"; start_pages = [ "about:blank" ]; };
+      url = { default_page = "file:///home/e4ght/.config/qutebrowser/start.html"; start_pages = [ "file:///home/e4ght/.config/qutebrowser/start.html" ]; };
       colors = {
         statusbar.normal.bg = "#0b1220";
         statusbar.insert.bg = "#4169e1";
@@ -60,4 +60,14 @@
     };
     keyBindings.insert."<Ctrl-e>" = "edit-text";
   };
+
+  xdg.configFile."qutebrowser/start.html".text = ''
+    <!doctype html><html><head><meta charset="utf-8"><title>start</title>
+    <style>html,body{height:100%;margin:0;background:#0b1220;color:#c9d6f2;
+    font:14px "JetBrainsMono Nerd Font",monospace}
+    body{display:flex;align-items:center;justify-content:center}
+    a{color:#8fb8ff;margin:0 12px;text-decoration:none}</style></head>
+    <body><nav><a href="https://claude.ai">claude</a><a href="https://github.com">github</a>
+    <a href="https://www.youtube.com">youtube</a><a href="https://www.chess.com">chess</a></nav></body></html>
+  '';
 }
