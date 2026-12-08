@@ -101,10 +101,10 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "ease", 
 -- workspaces: 1 terminal, 2 browser, 3 notes, 4 youtube, 5 lichess
 hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
--- brave-yt windows always land on ws4 in the background, even if the scratchpad
--- or another workspace is showing. matched by class because brave hands the
--- window to its existing process, so the exec rule on the bind can miss it
-hl.window_rule({ name = "youtube-to-ws4", match = { class = "^brave-www\\.youtube\\.com.*$" }, workspace = "4 silent" })
+-- brave-yt windows open hidden on the scratchpad so they can load, then
+-- scripts/yt-open.sh moves them to ws4. matched by class because brave hands the
+-- window to its existing process, so an exec rule on the bind can miss it
+hl.window_rule({ name = "youtube-load-in-scratchpad", match = { class = "^brave-www\\.youtube\\.com.*$" }, workspace = "special:magic silent" })
 
 -- blur behind the translucent fuzzel launcher (SUPER + space)
 -- https://wiki.hypr.land/configuring/core/rules/layer-rules/
@@ -198,9 +198,10 @@ hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { lock
 -- restart waybar
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart waybar"))
 
--- youtube opens as a brave app window (brave-yt, home/packages.nix),
--- lichess keeps its own qutebrowser instance. each gets its own workspace
-hl.bind(mod .. " + Y",         hl.dsp.exec_cmd("[workspace 4 silent] brave-yt"))
+-- youtube opens as a brave app window (brave-yt, home/packages.nix), loads hidden
+-- on the scratchpad, then lands on ws4 without moving you (scripts/yt-open.sh).
+-- lichess keeps its own qutebrowser instance on ws5
+hl.bind(mod .. " + Y",         hl.dsp.exec_cmd(scripts .. "/yt-open.sh"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("[workspace 5] $HOME/.config/hypr/scripts/qute-site.sh lichess https://lichess.org"))
 
 -- keybind cheat sheet
