@@ -1,0 +1,206 @@
+#cloud-config
+# blue: Wazuh 4.14 all-in-one + Suricata + Zeek, sensors on lab0 (lab-isolated).
+# @LAB_PUBKEY@ and @PW_HASH@ are filled in by vms/blue.sh; the rendered copy is never committed.
+# progress inside the VM: tail -f /var/log/lab-provision.log
+hostname: blue
+manage_etc_hosts: true
+
+users:
+  - name: lab
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false
+    passwd: "@PW_HASH@"          # console only; ssh is key-only
+    ssh_authorized_keys: ["@LAB_PUBKEY@"]
+ssh_pwauth: false
+disable_root: true
+
+growpart: { mode: auto, devices: ["/"] }
+# ubuntu mirrors over https: a plain-http mirror once served wrong .debs (apt caught it).
+# https stops any on-path tampering or broken caches; retries ride out mirror syncs
+apt:
+  primary:
+    - arches: [default]
+      uri: https://archive.ubuntu.com/ubuntu
+  security:
+    - arches: [default]
+      uri: https://security.ubuntu.com/ubuntu
+  conf: |
+    Acquire::Retries "5";
+package_update: true
+packages: [curl, gnupg, jq, tmux, ethtool, software-properties-common]
+
+write_files:
+  # no ipv6 on the lab NICs (netplan link-local: [] still left router solicitations).
+  # udev re-applies net.ipv6.conf.<if> keys when the renamed NIC appears
+  - path: /etc/sysctl.d/60-lab-noipv6.conf
+    content: |
+      net.ipv6.conf.lab0.disable_ipv6 = 1
+      net.ipv6.conf.mgmt0.disable_ipv6 = 1
+
+  # sensor NIC: promiscuous, no offloads (suricata/zeek want real frames, not merged ones)
+  - path: /etc/systemd/system/lab-sensor-nic.service
+    content: |
+      [Unit]
+      Description=lab: prep lab0 for packet capture
+      After=network-online.target
+      Wants=network-online.target
+      Before=suricata.service zeek.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/ip link set lab0 promisc on
+      ExecStart=-/usr/sbin/ethtool -K lab0 gro off lro off tso off gso off
+      [Install]
+      WantedBy=multi-user.target
+
+  # zeek: json logs, community-id (matches suricata's), and a _path field so
+  # wazuh can tell conn/dns/http/notice... apart
+  - path: /opt/lab/zeek-local-append.zeek
+    content: |
+
+      # --- lab ---
+      @load policy/tuning/json-logs.zeek
+      @load policy/protocols/conn/community-id-logging
+      type LabExt: record { path: string &log; };
+      function lab_ext(path: string): LabExt { return LabExt($path = path); }
+      redef Log::default_ext_func = lab_ext;
+      redef Log::default_ext_prefix = "_";
+
+  - path: /etc/systemd/system/zeek.service
+    content: |
+      [Unit]
+      Description=Zeek (zeekctl)
+      After=network-online.target lab-sensor-nic.service
+      Wants=network-online.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/opt/zeek/bin/zeekctl deploy
+      ExecStop=/opt/zeek/bin/zeekctl stop
+      [Install]
+      WantedBy=multi-user.target
+
+  # zeekctl cron rotates logs + restarts crashed workers
+  - path: /etc/cron.d/zeek
+    content: |
+      */5 * * * * root /opt/zeek/bin/zeekctl cron
+  # daily ET Open rule refresh
+  - path: /etc/cron.d/suricata-update
+    content: |
+      30 4 * * * root suricata-update -q && systemctl reload suricata
+
+  # wazuh: read suricata + zeek json
+  - path: /opt/lab/ossec-localfiles.xml
+    content: |
+      <ossec_config>
+        <localfile>
+          <log_format>json</log_format>
+          <location>/var/log/suricata/eve.json</location>
+        </localfile>
+        <localfile>
+          <log_format>json</log_format>
+          <location>/opt/zeek/logs/current/*.log</location>
+        </localfile>
+      </ossec_config>
+
+  # wazuh ships suricata rules (86600+) but none for zeek
+  - path: /opt/lab/zeek_rules.xml
+    content: |
+      <group name="zeek,">
+        <rule id="100200" level="0">
+          <decoded_as>json</decoded_as>
+          <field name="_path">\.+</field>
+          <field name="uid">\.+</field>
+          <description>Zeek: $(_path) log</description>
+        </rule>
+        <rule id="100201" level="3">
+          <if_sid>100200</if_sid>
+          <field name="_path">^conn$</field>
+          <description>Zeek conn: $(id.orig_h) -> $(id.resp_h):$(id.resp_p)/$(proto) $(conn_state)</description>
+          <group>zeek_conn,</group>
+        </rule>
+        <rule id="100202" level="3">
+          <if_sid>100200</if_sid>
+          <field name="_path">^dns$|^http$|^ssl$|^ssh$|^ftp$|^smtp$</field>
+          <description>Zeek $(_path): $(id.orig_h) -> $(id.resp_h)</description>
+        </rule>
+        <rule id="100203" level="3">
+          <if_sid>100200</if_sid>
+          <field name="_path">^weird$</field>
+          <description>Zeek weird: $(name) $(id.orig_h) -> $(id.resp_h)</description>
+        </rule>
+      </group>
+      <group name="zeek,">
+        <rule id="100204" level="8">
+          <decoded_as>json</decoded_as>
+          <field name="_path">^notice$</field>
+          <field name="note">\.+</field>
+          <description>Zeek notice: $(note) $(msg)</description>
+          <group>zeek_notice,</group>
+        </rule>
+      </group>
+
+  - path: /usr/local/sbin/lab-provision.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # runs once from cloud-init. done marker: /var/lib/lab-provisioned
+      set -euxo pipefail
+      exec >>/var/log/lab-provision.log 2>&1
+      export DEBIAN_FRONTEND=noninteractive
+      systemctl daemon-reload
+      systemctl enable --now lab-sensor-nic.service
+
+      # --- wazuh all-in-one ---
+      cd /root
+      curl -fsSLO https://packages.wazuh.com/4.14/wazuh-install.sh
+      bash wazuh-install.sh -a
+      tar -xOf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt \
+        | grep -A1 "'admin'" | grep -oP "(?<=password: ')[^']+" > /root/wazuh-admin-password
+      chmod 600 /root/wazuh-admin-password
+      # indexer heap: 2.5 GiB, not the installer's half-of-RAM
+      sed -i -E 's/^-Xms[0-9]+[mg]$/-Xms2560m/; s/^-Xmx[0-9]+[mg]$/-Xmx2560m/' /etc/wazuh-indexer/jvm.options
+      systemctl restart wazuh-indexer
+
+      # --- suricata (OISF stable PPA) ---
+      add-apt-repository -y ppa:oisf/suricata-stable
+      apt-get update
+      apt-get install -y suricata
+      Y=/etc/suricata/suricata.yaml
+      sed -i -E 's|^(\s*HOME_NET:).*|\1 "[10.66.0.0/24]"|' $Y
+      # af-packet comes before pcap in the stock file, so the first match is af-packet's
+      sed -i -E '0,/^(\s*)- interface: eth0/s//\1- interface: lab0/' $Y
+      sed -i -E 's|^(\s*community-id:) false|\1 true|' $Y
+      [ -f /etc/default/suricata ] && sed -i -E 's/^IFACE=.*/IFACE=lab0/; s/^LISTENMODE=.*/LISTENMODE=af-packet/' /etc/default/suricata
+      suricata-update -q
+      suricata -T -c $Y
+      systemctl enable suricata
+      systemctl restart suricata
+
+      # --- zeek (official OBS repo) ---
+      echo "postfix postfix/main_mailer_type select No configuration" | debconf-set-selections
+      curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_24.04/Release.key \
+        | gpg --dearmor > /etc/apt/trusted.gpg.d/security_zeek.gpg
+      echo 'deb https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /' \
+        > /etc/apt/sources.list.d/security:zeek.list
+      apt-get update
+      apt-get install -y zeek
+      sed -i -E 's/^interface=.*/interface=lab0/' /opt/zeek/etc/node.cfg
+      echo "10.66.0.0/24  lab-isolated" > /opt/zeek/etc/networks.cfg
+      cat /opt/lab/zeek-local-append.zeek >> /opt/zeek/share/zeek/site/local.zeek
+      /opt/zeek/bin/zeekctl install
+      systemctl enable --now zeek
+
+      # --- wazuh reads suricata + zeek ---
+      cat /opt/lab/ossec-localfiles.xml >> /var/ossec/etc/ossec.conf
+      install -m 660 -o wazuh -g wazuh /opt/lab/zeek_rules.xml /var/ossec/etc/rules/zeek_rules.xml
+      /var/ossec/bin/wazuh-analysisd -t
+      systemctl restart wazuh-manager
+
+      touch /var/lib/lab-provisioned
+      echo "lab provisioning done"
+
+runcmd:
+  - [/usr/local/sbin/lab-provision.sh]
