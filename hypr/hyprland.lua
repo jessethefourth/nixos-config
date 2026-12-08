@@ -103,8 +103,10 @@ hl.window_rule({ name = "suppress-maximize-events", match = { class = ".*" }, su
 hl.window_rule({ name = "obsidian-to-ws3", match = { class = "^obsidian$" }, workspace = "3" })
 -- brave-yt windows open hidden on the scratchpad so they can load, then
 -- scripts/yt-open.sh moves them to ws4. matched by class because brave hands the
--- window to its existing process, so an exec rule on the bind can miss it
-hl.window_rule({ name = "youtube-load-in-scratchpad", match = { class = "^brave-www\\.youtube\\.com.*$" }, workspace = "special:magic silent" })
+-- window to its existing process, so an exec rule on the bind can miss it.
+-- render_unfocused keeps frame callbacks coming while it's hidden, otherwise
+-- brave pauses and won't load until you look at it
+hl.window_rule({ name = "youtube-load-in-scratchpad", match = { class = "^brave-www\\.youtube\\.com.*$" }, workspace = "special:magic silent", render_unfocused = true })
 
 -- blur behind the translucent fuzzel launcher (SUPER + space)
 -- https://wiki.hypr.land/configuring/core/rules/layer-rules/
