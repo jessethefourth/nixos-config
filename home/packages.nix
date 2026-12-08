@@ -38,7 +38,7 @@ in
     gemini-cli
 
     # benchmarking
-    uv hyperfine oha duckdb visidata nvtopPackages.full
+    uv hyperfine oha duckdb visidata nvtop
     # lm-eval, inspect-ai, lighteval, promptfoo move too fast for nixpkgs,
     # install those per project with `nix develop .#bench` + uv
 

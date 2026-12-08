@@ -12,6 +12,7 @@ in
   # https://nix-community.github.io/home-manager/options.xhtml#opt-home.pointerCursor
   # cursor name is also set in hyprland.lua
   home.pointerCursor = {
+    enable = true;
     package = pkgs.nordzy-cursor-theme;
     name = "Nordzy-catppuccin-frappe-sapphire-lefthand";
     size = 24;
