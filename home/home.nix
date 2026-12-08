@@ -194,6 +194,7 @@ in
   };
 
   programs.mpv = {
+    scripts = [ pkgs.mpvScripts.sponsorblock ];
     enable = true;
     config = { hwdec = "auto-safe"; vo = "gpu-next"; ytdl-format = "bestvideo[height<=1080]+bestaudio/best"; };
   };

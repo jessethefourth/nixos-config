@@ -25,7 +25,17 @@
       auto_save.session = false;
       content = {
         autoplay = false;
-        blocking.method = "auto"; # Brave adblock if python `adblock` is present, else hosts
+        blocking.method = "both";
+        blocking.adblock.lists = [
+          "https://easylist.to/easylist/easylist.txt"
+          "https://easylist.to/easylist/easyprivacy.txt"
+          "https://github.com/uBlockOrigin/uAssets/raw/master/filters/filters.txt"
+          "https://github.com/uBlockOrigin/uAssets/raw/master/filters/privacy.txt"
+          "https://github.com/uBlockOrigin/uAssets/raw/master/filters/badware.txt"
+          "https://github.com/uBlockOrigin/uAssets/raw/master/filters/unbreak.txt"
+          "https://github.com/uBlockOrigin/uAssets/raw/master/filters/quick-fixes.txt"
+          "https://secure.fanboy.co.nz/fanboy-annoyance.txt"
+        ]; # Brave adblock if python `adblock` is present, else hosts
         pdfjs = true;
         notifications.enabled = false;
       };
@@ -50,8 +60,8 @@
     };
 
     keyBindings.normal = {
-      ",m" = "spawn mpv {url}";
-      ",M" = "hint links spawn mpv {hint-url}";
+      ",m" = "spawn --detach /home/e4ght/nixos-config/hypr/scripts/qute-mpv.sh {url}";
+      ",M" = "hint links spawn --detach /home/e4ght/nixos-config/hypr/scripts/qute-mpv.sh {hint-url}";
       ",p" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu'";
       ",P" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu' --password-only";
       ",o" = "spawn --userscript qute-pass --dmenu-invocation 'fuzzel --dmenu' --otp-only";
