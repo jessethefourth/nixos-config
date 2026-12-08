@@ -9,7 +9,7 @@ let
   backupDrive = "/run/media/${user}/BACKUP";
 in
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [ ./hardware-configuration.nix ./virtualisation.nix ];
 
   # ---------------------------------------------------------------- nix
   # https://nix.dev/manual/nix/stable/command-ref/conf-file
