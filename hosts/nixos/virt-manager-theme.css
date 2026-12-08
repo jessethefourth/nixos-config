@@ -1,4 +1,4 @@
-/* gtk3 theme for virt-manager only (GTK_THEME=lab-navy is set in its wrapper,
+/* gtk3 theme for virt-manager + virt-viewer only (GTK_THEME=lab-navy is set in their wrappers,
  * see virtualisation.nix). sits on top of adwaita-dark and repaints it in the
  * desktop palette. @bg @surface @fg @accent @accent2 @raised come from
  * home/colors.nix, virtualisation.nix prepends them along with the @import
@@ -70,6 +70,10 @@ toolbar button:checked, headerbar button:checked { background-image: none; backg
 button:disabled, button:disabled:backdrop, button.suggested-action:disabled, button.suggested-action:disabled:backdrop,
 entry:disabled, entry:disabled:backdrop, spinbutton:disabled, combobox button:disabled, .view:disabled {
   background-image: none; background-color: @bg; border-color: @surface; color: alpha(@fg, 0.4); }
+
+/* ...except flat toolbar/headerbar icons, which stay borderless */
+button.flat:disabled, toolbar button:disabled, headerbar button:disabled,
+button.flat:disabled:backdrop, toolbar button:disabled:backdrop, headerbar button:disabled:backdrop { background-color: transparent; border-color: transparent; }
 
 check, radio { background-image: none; background-color: @raised; border-color: @surface; }
 check:checked, radio:checked, check:checked:backdrop, radio:checked:backdrop { background-color: @accent; border-color: @accent; color: #ffffff; }

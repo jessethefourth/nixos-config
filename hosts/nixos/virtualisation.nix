@@ -21,7 +21,12 @@ let
     ${builtins.readFile ./virt-manager-theme.css}
   '';
 
-  # "4169e1" -> "0.254902, 0.411765, 0.882353" for the cairo calls below
+  # wrapGAppsHook picks these up for every binary it wraps
+  useVmTheme = ''
+    gappsWrapperArgs+=(--set GTK_THEME lab-navy --prefix XDG_DATA_DIRS : "${vmTheme}/share")
+  '';
+
+  # "4169e1" ->"0.254902, 0.411765, 0.882353" for the cairo calls below
   rgb = hex: lib.concatMapStringsSep ", "
     (i: toString (lib.fromHexString (builtins.substring i 2 hex) / 255.0)) [ 0 2 4 ];
 
@@ -40,9 +45,12 @@ let
         --replace-fail "set_source_rgb(0.421875, 0.640625, 0.73046875)" "set_source_rgb(${rgb c.accent2})" \
         --replace-fail "set_source_rgba(0.71484375, 0.84765625, 0.89453125, 0.5)" "set_source_rgba(${rgb c.accent}, 0.5)"
     '';
-    preFixup = old.preFixup + ''
-      gappsWrapperArgs+=(--set GTK_THEME lab-navy --prefix XDG_DATA_DIRS : "${vmTheme}/share")
-    '';
+    preFixup = old.preFixup + useVmTheme;
+  });
+
+  # the spice console (lab.sh console <vm>), same theme. covers remote-viewer too
+  virtViewer = pkgs.virt-viewer.overrideAttrs (old: {
+    preFixup = (old.preFixup or "") + useVmTheme;
   });
 
   # runs as root whenever a libvirt network starts/stops. args: <network> <operation> ...
@@ -95,7 +103,7 @@ in
   users.users.${user}.extraGroups = [ "libvirtd" "kvm" ];
 
   environment.systemPackages = with pkgs; [
-    virt-viewer    # lab.sh console <vm>
+    virtViewer     # lab.sh console <vm>, themed (let block)
     guestfs-tools  # virt-customize, preps the kali image (no cloud-init there)
     xorriso        # virt-install builds the cloud-init seed iso with it
   ];
