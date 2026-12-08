@@ -19,6 +19,7 @@
 @define-color borders @surface;
 
 * { font-family: "JetBrainsMono Nerd Font"; text-shadow: none; -gtk-icon-shadow: none; }
+.monospace { font-family: "JetBrainsMono Nerd Font", monospace; }   /* xml tab; adwaita's own .monospace beats * */
 *:focus { outline-color: alpha(@accent2, 0.5); }
 *:disabled { color: alpha(@fg, 0.4); }
 link, *:link { color: @accent2; }
