@@ -81,7 +81,7 @@ cmd_reset() {
   for vm in "${ALL[@]}"; do
     v snapshot-list $vm --name | grep -qx $SNAP || die "$vm has no '$SNAP' snapshot (lab.sh snapshot)"
   done
-  for vm in "${ALL[@]}"; do v snapshot-revert $vm $SNAP && echo "$vm: reverted to $SNAP"; done
+  for vm in "${ALL[@]}"; do v snapshot-revert $vm $SNAP >/dev/null && echo "$vm: reverted to $SNAP"; done
 }
 
 cmd_snapshot() {
