@@ -65,5 +65,74 @@ in
     extraPackages = with pkgs; [
       lua-language-server ruff pyright gopls typescript-language-server
     ];
+    # save / commit / push keys. git runs in the repo of the current file
+    # (falls back to nvim's cwd), same idea as Super+Shift+G
+    initLua = ''
+      vim.g.mapleader = " "
+      local map = vim.keymap.set
+
+      local function git_root()
+        return vim.fs.root(0, ".git") or vim.fn.getcwd()
+      end
+
+      -- run git async, report errors, call on_ok(result) when it worked
+      local function git(args, root, on_ok)
+        vim.system(vim.list_extend({ "git", "-C", root }, args), { text = true }, function(r)
+          vim.schedule(function()
+            if r.code ~= 0 then
+              local err = vim.trim(r.stderr ~= "" and r.stderr or r.stdout)
+              vim.notify("git " .. args[1] .. ": " .. err, vim.log.levels.ERROR)
+            elseif on_ok then
+              on_ok(r)
+            end
+          end)
+        end)
+      end
+
+      local function push(root)
+        vim.notify("pushing...")
+        git({ "push", "-q" }, root, function()
+          git({ "rev-parse", "--short", "HEAD" }, root, function(r)
+            vim.notify("pushed " .. vim.trim(r.stdout))
+          end)
+        end)
+      end
+
+      -- save all buffers, ask for a message, add -A + commit (+ push)
+      local function commit(and_push)
+        vim.cmd("silent! wall")
+        local root = git_root()
+        vim.ui.input({ prompt = "commit: " }, function(msg)
+          if not msg or msg == "" then return end
+          git({ "add", "-A" }, root, function()
+            git({ "commit", "-q", "-m", msg }, root, function()
+              if and_push then push(root) else vim.notify("committed") end
+            end)
+          end)
+        end)
+      end
+
+      local function lazygit()
+        vim.cmd("silent! wall")
+        local root = git_root()
+        vim.cmd("tabnew")
+        vim.fn.jobstart({ "lazygit" }, {
+          term = true,
+          cwd = root,
+          on_exit = function()
+            pcall(vim.cmd, "bdelete!")
+            vim.cmd("checktime")
+          end,
+        })
+        vim.cmd("startinsert")
+      end
+
+      map("n", "<leader>w", "<cmd>write<cr>", { desc = "save" })
+      map({ "n", "i" }, "<C-s>", "<cmd>write<cr>", { desc = "save" })
+      map("n", "<leader>gc", function() commit(false) end, { desc = "save all + commit" })
+      map("n", "<leader>gP", function() commit(true) end, { desc = "save all + commit + push" })
+      map("n", "<leader>gp", function() push(git_root()) end, { desc = "push" })
+      map("n", "<leader>gg", lazygit, { desc = "lazygit" })
+    '';
   };
 }

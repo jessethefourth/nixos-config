@@ -4,7 +4,7 @@
 #
 # pages come from hyprland.lua: each "-----  name" section after the apps
 # header is a page, and the "-- text" at the end of a bind line is its description.
-# binds made in loops, plus qutebrowser + tmux keys, are listed by hand in EXTRA
+# binds made in loops, plus qutebrowser + tmux + nvim keys, are listed by hand in EXTRA
 # fuzzel: https://codeberg.org/dnkl/fuzzel
 import os, re, subprocess
 
@@ -23,7 +23,7 @@ KEY_NAMES = {
     "XF86AudioNext": "Next", "XF86AudioPrev": "Prev",
 }
 
-# keep in sync with the loops in hyprland.lua, home/qutebrowser.nix and the tmux config in home/shell.nix
+# keep in sync with the loops in hyprland.lua, home/qutebrowser.nix and the tmux + nvim config in home/shell.nix
 EXTRA = {
     "windows": [
         ("Super + H J K L",          "focus left / down / up / right"),
@@ -45,6 +45,13 @@ EXTRA = {
         ("prefix  |  /  -",          "split right / split below"),
         ("prefix  h j k l",          "move between panes"),
         ("prefix  ?",                "list every tmux key"),
+    ],
+    "nvim": [
+        ("Space w  /  Ctrl + S",     "save"),
+        ("Space g c",                "save all + commit (asks for message)"),
+        ("Space g P",                "save all + commit + push"),
+        ("Space g p",                "push"),
+        ("Space g g",                "lazygit in a tab"),
     ],
 }
 
