@@ -1,0 +1,36 @@
+# repo-wide safety net so `git add -A` (Super+Shift+G) can't pick up junk or secrets
+# lab/.gitignore adds the same disk/secret rules for the lab folder
+
+# nix build output symlinks
+result
+result-*
+.direnv/
+
+# vm disks, isos, archives
+*.qcow2
+*.img
+*.iso
+*.raw
+*.vmdk
+*.7z
+*.tar
+*.tar.*
+*.zip
+
+# secrets and keys
+.env
+.env.*
+passwords*
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*_ed25519*
+*.kdbx
+
+# editor and os junk
+*.swp
+*~
+.DS_Store
