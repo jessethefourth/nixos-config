@@ -5,7 +5,7 @@
 let
   c = import ./colors.nix;
   repo = "${config.home.homeDirectory}/nixos-config";
-  scripts = [ "powermenu.sh" "jazz-toggle.sh" "passmenu.sh" "qute-mpv.sh" "qute-site.sh" "yt-open.sh" "cheatsheet.py" ];
+  scripts = [ "powermenu.sh" "jazz-toggle.sh" "passmenu.sh" "qute-mpv.sh" "qute-site.sh" "yt-open.sh" "cheatsheet.py" "git-push.sh" ];
 in
 {
   # ------------------------------------------------------------------ theming
