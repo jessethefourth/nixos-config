@@ -11,6 +11,7 @@ _:
     ./apps.nix
     ./desktop.nix
     ./qutebrowser.nix
+    ./mail.nix
   ];
 
   home = {
