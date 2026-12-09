@@ -131,6 +131,7 @@ hl.bind(mod .. " + O",              hl.dsp.exec_cmd("obsidian"))                
 hl.bind(mod .. " + E",              hl.dsp.exec_cmd("kitty yazi"))                               -- files (yazi)
 hl.bind(mod .. " + G",              hl.dsp.exec_cmd("kitty -d $HOME/nixos-config lazygit"))      -- lazygit (nixos-config)
 hl.bind(mod .. " + SHIFT + G",      hl.dsp.exec_cmd(scripts .. "/git-push.sh"))                  -- commit + push nixos-config
+hl.bind(mod .. " + CTRL + R",       hl.dsp.exec_cmd("kitty --class rebuild " .. scripts .. "/rebuild.sh")) -- rebuild nixos
 hl.bind(mod .. " + SHIFT + M",      hl.dsp.exec_cmd("kitty --class aerc aerc"))                  -- mail (aerc)
 hl.bind(mod .. " + T",              hl.dsp.exec_cmd("kitty nvtop"))                              -- nvtop
 -- youtube is a brave app window, loads hidden on the scratchpad, then lands on
