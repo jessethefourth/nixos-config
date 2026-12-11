@@ -87,6 +87,20 @@ in
   };
   programs.hyprlock.enable = true; # adds the PAM entry hyprlock needs
 
+  # ssh-agent as a systemd user service; first ssh/git push after login asks
+  # for the key passphrase once, then the agent holds the key until logout
+  # https://wiki.nixos.org/wiki/SSH#SSH_agent
+  # https://man.openbsd.org/ssh_config#AddKeysToAgent
+  programs.ssh.startAgent = true;
+  programs.ssh.extraConfig = ''
+    AddKeysToAgent yes
+
+    # GitHub uses its own key; IdentitiesOnly stops ssh offering the others
+    Host github.com
+      IdentityFile ~/.ssh/id_ed25519_github
+      IdentitiesOnly yes
+  '';
+
   # sddm, auto login straight into hyprland
   # https://wiki.nixos.org/wiki/SDDM
   services.displayManager = {
