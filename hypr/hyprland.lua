@@ -212,3 +212,7 @@ hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { lock
 hl.bind("XF86AudioPause",        hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })                                             -- play / pause
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"),       { locked = true })                                             -- next track
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),   { locked = true })                                             -- previous track
+
+-- screen recording: Mod+Print = region, Mod+Shift+Print = full screen (press again to stop)
+hl.bind(mod .. " + Print",         hl.dsp.exec_cmd("$HOME/nixos-config/hypr/scripts/record-toggle.sh region"))
+hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd("$HOME/nixos-config/hypr/scripts/record-toggle.sh full"))

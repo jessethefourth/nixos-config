@@ -22,6 +22,7 @@ in
     # waybar/mako/hypridle/cliphist/polkit agent are services in desktop.nix
     swaybg grim slurp wl-clipboard brightnessctl
     playerctl wireplumber libnotify pavucontrol quickshell
+    networkmanagerapplet # nm-connection-editor on PATH (waybar network click, fuzzel)
 
     # cli tools
     ripgrep fd jq yq-go tree unzip zip p7zip dust duf procs tlrc gdu

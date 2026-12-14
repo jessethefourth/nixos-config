@@ -49,8 +49,11 @@ in
   # https://wiki.hypr.land/hypr-ecosystem/user/hyprpolkitagent/
   services.hyprpolkitagent.enable = true;
 
-  # wifi tray icon
+  # wifi tray icon. right click -> Edit Connections is nm-connection-editor (navy themed, see configuration.nix)
   services.network-manager-applet.enable = true;
+
+  # bluetooth tray icon (blueman, also navy themed)
+  services.blueman-applet.enable = true;
 
   # clipboard history, SUPER + C to pick from it
   # https://github.com/sentriz/cliphist
@@ -115,14 +118,22 @@ in
       height = 28;
       modules-left = [ "hyprland/workspaces" "hyprland/window" ];
       modules-center = [ "clock" ];
-      modules-right = [ "pulseaudio" "network" "cpu" "memory" "battery" "tray" ];
+      modules-right = [ "pulseaudio" "network" "bluetooth" "cpu" "memory" "battery" "tray" ];
       "hyprland/window".max-length = 60;
       clock.format = "{:%a %b %d   %H:%M}";
       cpu.format = " {usage}%";
       memory.format = " {}%";
       battery = { format = "{icon} {capacity}%"; format-icons = [ "" "" "" "" "" ]; };
       pulseaudio = { format = "{icon} {volume}%"; format-muted = " muted"; format-icons.default = [ "" "" "" ]; on-click = "pavucontrol"; };
-      network = { format-wifi = " {essid}"; format-ethernet = "󰈀 wired"; format-disconnected = "󰖪 offline"; };
+      network = { format-wifi = " {essid}"; format-ethernet = "󰈀 wired"; format-disconnected = "󰖪 offline"; on-click = "nm-connection-editor"; };
+      bluetooth = {
+        format = "󰂯"; format-disabled = "󰂲"; format-off = "󰂲";
+        format-connected = "󰂱 {device_alias}";
+        format-connected-battery = "󰂱 {device_alias} {device_battery_percentage}%";
+        tooltip-format-connected = "{device_enumerate}";
+        tooltip-format-enumerate-connected = "{device_alias}\t{device_address}";
+        on-click = "blueman-manager";
+      };
       tray.spacing = 8;
     };
     # gtk css, alpha() is gtk's rgba
@@ -131,7 +142,29 @@ in
       window#waybar { background: alpha(#${c.bg}, 0.85); color: #${c.fg}; }
       #workspaces button { padding: 0 8px; color: #${c.fg}; background: transparent; }
       #workspaces button.active { color: #${c.accent2}; border-bottom: 2px solid #${c.accent}; }
-      #clock, #cpu, #memory, #battery, #pulseaudio, #network, #tray { padding: 0 10px; }
+      #bluetooth.connected { color: #${c.accent2}; }
+      #bluetooth.off, #bluetooth.disabled { color: alpha(#${c.fg}, 0.4); }
+      #clock, #cpu, #memory, #battery, #pulseaudio, #network, #bluetooth, #tray { padding: 0 10px; }
+
+      /* tray right-click menus (nm-applet, blueman...) are gtk menus drawn by waybar in their
+         own popup windows (so plain `menu`, not `#tray menu`). they take this css,
+         not the apps' own theme. same look as mako/fuzzel */
+      #tray > .needs-attention { color: #${c.accent2}; }
+      menu {
+        background: #${c.bg}; color: #${c.fg};
+        border: 1px solid #${c.accent}; border-radius: 8px; padding: 4px 0;
+      }
+      menu menuitem { padding: 4px 12px; border-radius: 4px; margin: 0 4px; }
+      menu menuitem:hover { background: #${c.accent}; color: #ffffff; }
+      menu menuitem:disabled { color: alpha(#${c.fg}, 0.4); }
+      menu menuitem:disabled label { color: alpha(#${c.fg}, 0.4); } /* section headers like "Available networks" */
+      menu separator { background: #${c.surface}; min-height: 1px; margin: 4px 8px; }
+      menu check, menu radio {
+        background: #${c.surface}; border: 1px solid #${c.surface}; min-width: 12px; min-height: 12px; margin-right: 6px;
+      }
+      menu radio { border-radius: 50%; }
+      menu check:checked, menu radio:checked { background: #${c.accent}; border-color: #${c.accent2}; }
+      menu arrow { color: #${c.accent2}; min-width: 12px; min-height: 12px; }
     '';
   };
 

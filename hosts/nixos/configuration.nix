@@ -1,7 +1,7 @@
 # system config. most of my stuff lives in home/ instead
 # manual:  https://nixos.org/manual/nixos/stable/
 # options: https://search.nixos.org/options
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
   user = "e4ght";
@@ -18,6 +18,18 @@ in
     auto-optimise-store = true;
   };
   nixpkgs.config.allowUnfree = true;
+
+  # gtk3 apps repainted in the navy palette (navy-gtk.nix). an overlay so every
+  # copy gets it: nm-applet's "Edit Connections" (nm-connection-editor) and blueman,
+  # whichever module installs them (home-manager shares these pkgs, useGlobalPkgs)
+  nixpkgs.overlays = [
+    (final: prev:
+      let navy = import ./navy-gtk.nix { inherit lib; pkgs = prev; };
+      in {
+        networkmanagerapplet = navy.apply prev.networkmanagerapplet;
+        blueman = navy.apply prev.blueman;
+      })
+  ];
 
   # lets random prebuilt binaries run (uv pythons, npm native deps, etc)
   # https://github.com/nix-community/nix-ld
@@ -127,6 +139,16 @@ in
   services.udisks2.enable = true;               # usb drives + backup disk
   services.upower.enable = true;                # battery info for waybar
   services.power-profiles-daemon.enable = true; # powerprofilesctl
+
+  # bluetooth: bluez + blueman (tray applet is in home/desktop.nix, manager is `blueman-manager`)
+  # cli: `bluetoothctl`  ->  power on / scan on / pair <mac> / connect <mac>
+  # https://wiki.nixos.org/wiki/Bluetooth
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+    settings.General.Experimental = true; # battery % for headsets (shows in blueman + upower)
+  };
+  services.blueman.enable = true;
 
   # https://wiki.nixos.org/wiki/PipeWire
   services.pulseaudio.enable = false;

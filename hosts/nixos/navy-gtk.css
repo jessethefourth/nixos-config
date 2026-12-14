@@ -1,7 +1,7 @@
-/* gtk3 theme for virt-manager + virt-viewer only (GTK_THEME=lab-navy is set in their wrappers,
- * see virtualisation.nix). sits on top of adwaita-dark and repaints it in the
+/* gtk3 theme for virt-manager, virt-viewer, nm-connection-editor + blueman (GTK_THEME=lab-navy is set in their wrappers,
+ * see navy-gtk.nix). sits on top of adwaita-dark and repaints it in the
  * desktop palette. @bg @surface @fg @accent @accent2 @raised come from
- * home/colors.nix, virtualisation.nix prepends them along with the @import
+ * home/colors.nix, navy-gtk.nix prepends them along with the @import
  *
  * adwaita's real selectors, if something is still grey:
  *   gresource extract <gtk3>/lib/libgtk-3.so.0 /org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css
