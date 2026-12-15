@@ -111,6 +111,21 @@ in
   networking.hostName = "nixos";
   networking.networkmanager.enable = true;
 
+  # private mesh vpn: reach this laptop from the iphone (tailscale app) or
+  # anywhere else, no open ports. first time: `sudo tailscale up`, log in
+  # https://wiki.nixos.org/wiki/Tailscale
+  services.tailscale = {
+    enable = true;
+    openFirewall = true; # udp 41641, direct connections instead of relays
+  };
+
+  # network tools that need raw sockets, given capabilities so no sudo:
+  #   trip 1.1.1.1    traceroute + ping per hop, live (mtr-style tui)
+  #   bandwhich       live bandwidth per process / connection
+  # https://github.com/fujiapple852/trippy  https://github.com/imsnif/bandwhich
+  programs.trippy.enable = true;
+  programs.bandwhich.enable = true;
+
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
 
