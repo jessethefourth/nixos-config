@@ -77,6 +77,27 @@ in
     fileSystems = [ "/" ];
   };
 
+  # hourly btrfs snapshots of /home, kept 12 hourly / 7 daily / 4 weekly / 3 monthly.
+  # restores a deleted or clobbered file between restic runs:
+  #   snapper -c home list
+  #   cp /home/.snapshots/<n>/snapshot/e4ght/path/to/file ~/path/to/file
+  # only /home: / is the btrfs top level and holds the nocow VM disks, which
+  # snapshots would force back into copy-on-write (fragmentation)
+  # one-time setup before the first rebuild:  sudo btrfs subvolume create /home/.snapshots
+  # https://wiki.nixos.org/wiki/Snapper
+  services.snapper.configs.home = {
+    SUBVOLUME = "/home";
+    ALLOW_USERS = [ user ];
+    TIMELINE_CREATE = true;
+    TIMELINE_CLEANUP = true;
+    TIMELINE_LIMIT_HOURLY = 12;
+    TIMELINE_LIMIT_DAILY = 7;
+    TIMELINE_LIMIT_WEEKLY = 4;
+    TIMELINE_LIMIT_MONTHLY = 3;
+    TIMELINE_LIMIT_QUARTERLY = 0;
+    TIMELINE_LIMIT_YEARLY = 0;
+  };
+
   # compressed swap in ram, gets used before the swap partition
   # https://wiki.nixos.org/wiki/Swap#Enable_zram_swap
   zramSwap.enable = true;
