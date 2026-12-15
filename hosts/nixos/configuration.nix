@@ -46,6 +46,11 @@ in
     };
   };
 
+  # `, nmap -sV x` runs a tool once without installing it; an unknown command
+  # says which package has it. db comes prebuilt from the flake input
+  # https://github.com/nix-community/comma
+  programs.nix-index-database.comma.enable = true;
+
   # ---------------------------------------------------------------- boot
   # https://wiki.nixos.org/wiki/Bootloader
   boot.loader.systemd-boot.enable = true;

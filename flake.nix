@@ -11,9 +11,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware";
+    # prebuilt nix-index db, powers comma (`, <cmd>`) + command-not-found
+    # https://github.com/nix-community/nix-index-database
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { nixpkgs, home-manager, nixos-hardware, ... }:
+  outputs = { nixpkgs, home-manager, nixos-hardware, nix-index-database, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -24,6 +30,7 @@
           ./hosts/nixos/configuration.nix
           nixos-hardware.nixosModules.lenovo-thinkpad-t495
           home-manager.nixosModules.home-manager
+          nix-index-database.nixosModules.nix-index
           {
             home-manager = {
               useGlobalPkgs = true;
