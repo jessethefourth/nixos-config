@@ -251,6 +251,16 @@ in
   # https://wiki.nixos.org/wiki/Apropos
   documentation.man.cache.enable = true;
 
+  # `locate <name>`: instant filename search across the whole disk (plocate is
+  # the default). index refreshes daily, so brand-new files show up next day
+  # (`sudo updatedb` forces it). mkOptionDefault adds to the default skip list:
+  # snapper snapshots would list every home file 20+ times
+  # https://plocate.sesse.net/
+  services.locate = {
+    enable = true;
+    pruneNames = lib.mkOptionDefault [ ".snapshots" "node_modules" ];
+  };
+
   # ---------------------------------------------------------------- secrets
   # sops-nix: secrets live encrypted in secrets/*.yaml (safe to commit), the age
   # key that unlocks them stays out of git (restic still backs it up, encrypted).
