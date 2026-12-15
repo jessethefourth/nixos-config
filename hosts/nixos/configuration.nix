@@ -119,6 +119,11 @@ in
     openFirewall = true; # udp 41641, direct connections instead of relays
   };
 
+  # syncthing (user service in home/apps.nix): sync + lan discovery
+  # https://docs.syncthing.net/users/firewall.html
+  networking.firewall.allowedTCPPorts = [ 22000 ];
+  networking.firewall.allowedUDPPorts = [ 22000 21027 ];
+
   # network tools that need raw sockets, given capabilities so no sudo:
   #   trip 1.1.1.1    traceroute + ping per hop, live (mtr-style tui)
   #   bandwhich       live bandwidth per process / connection

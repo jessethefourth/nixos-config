@@ -48,6 +48,12 @@ in
   };
   programs.gpg.enable = true;
 
+  # peer-to-peer file sync (obsidian vault etc), no cloud. runs as a user service,
+  # folders + devices are added in the web ui: http://127.0.0.1:8384
+  # iphone: no official app; Synctrain (free) or Möbius Sync (paid) on the App Store
+  # https://docs.syncthing.net/intro/getting-started.html
+  services.syncthing.enable = true;
+
   # screenshot annotation (arrows, boxes, blur, text). Ctrl+Print in hyprland.lua.
   # Ctrl+C in satty copies, Ctrl+S saves to ~/Pictures
   # https://github.com/gabm/Satty#configuration-file
