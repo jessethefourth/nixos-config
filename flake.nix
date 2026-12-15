@@ -17,9 +17,15 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # encrypted secrets in git, decrypted to /run/secrets at activation
+    # https://github.com/Mic92/sops-nix
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { nixpkgs, home-manager, nixos-hardware, nix-index-database, ... }:
+  outputs = { nixpkgs, home-manager, nixos-hardware, nix-index-database, sops-nix, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -31,6 +37,7 @@
           nixos-hardware.nixosModules.lenovo-thinkpad-t495
           home-manager.nixosModules.home-manager
           nix-index-database.nixosModules.nix-index
+          sops-nix.nixosModules.sops
           {
             home-manager = {
               useGlobalPkgs = true;

@@ -244,12 +244,24 @@ in
   };
 
   # just the essentials here, everything else is in home/
-  environment.systemPackages = with pkgs; [ git curl wget vim ];
+  environment.systemPackages = with pkgs; [ git curl wget vim sops age ];
 
   # index man pages so `man -k <word>` / `apropos <word>` search them
   # (adds a little time to each rebuild)
   # https://wiki.nixos.org/wiki/Apropos
   documentation.man.cache.enable = true;
+
+  # ---------------------------------------------------------------- secrets
+  # sops-nix: secrets live encrypted in secrets/*.yaml (safe to commit), the age
+  # key that unlocks them stays out of git (restic still backs it up, encrypted).
+  # nothing is declared yet. to start:
+  #   mkdir -p ~/.config/sops/age && age-keygen -o ~/.config/sops/age/keys.txt
+  #   put the printed public key (age1...) in .sops.yaml at the repo root
+  #   sops secrets/secrets.yaml        # opens $EDITOR, encrypts on save
+  # then declare each one, e.g. sops.secrets.restic-pw = { }; and point the
+  # service at config.sops.secrets.restic-pw.path
+  # https://github.com/Mic92/sops-nix#usage-example
+  sops.age.keyFile = "${home}/.config/sops/age/keys.txt";
 
   # ---------------------------------------------------------------- backups
   # restic, home dir -> external drive, daily
