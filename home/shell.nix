@@ -20,11 +20,25 @@ in
   };
   programs.starship.enable = true;   # https://starship.rs/config/
   programs.zoxide.enable = true;     # https://github.com/ajeetdsouza/zoxide
-  programs.fzf.enable = true;        # https://junegunn.github.io/fzf/
+  programs.fzf = { enable = true; historyWidget.command = ""; };  # Ctrl-T/Alt-C; Ctrl-R is atuin  https://junegunn.github.io/fzf/
   programs.bat.enable = true;        # https://github.com/sharkdp/bat
   programs.eza = { enable = true; icons = "auto"; git = true; };   # https://eza.rocks/
   programs.direnv = { enable = true; nix-direnv.enable = true; };  # https://direnv.net/  https://github.com/nix-community/nix-direnv
   programs.btop.enable = true;       # https://github.com/aristocratos/btop
+  # shell history in sqlite with cwd + exit code. Ctrl-R opens it (takes over
+  # from fzf's), up arrow stays normal. local only, no sync account.
+  # first run: `atuin import bash` pulls in the old ~/.bash_history
+  # https://docs.atuin.sh/configuration/config/
+  programs.atuin = {
+    enable = true;
+    flags = [ "--disable-up-arrow" ];
+    settings = {
+      auto_sync = false;
+      update_check = false;
+      style = "compact";
+      filter_mode_shell_up_key_binding = "directory";
+    };
+  };
   programs.yazi = { enable = true; enableBashIntegration = true; shellWrapperName = "y"; };  # https://yazi-rs.github.io/docs/configuration/overview
 
   # https://man.openbsd.org/tmux
