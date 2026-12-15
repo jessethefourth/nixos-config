@@ -145,6 +145,20 @@ in
   services.upower.enable = true;                # battery info for waybar
   services.power-profiles-daemon.enable = true; # powerprofilesctl
 
+  # kill the biggest memory hog before the laptop locks up. with the lab VMs
+  # up the host has ~2.5 GiB, so browsers/electron go first and the VMs + desktop
+  # are spared. a desktop notification says what got killed
+  # https://github.com/rfjakob/earlyoom
+  services.earlyoom = {
+    enable = true;
+    freeMemThreshold = 5;  # act at <5% free ram (and <10% free swap, the default)
+    enableNotifications = true;
+    extraArgs = [
+      "--prefer" "^(brave|QtWebEngineProc|obsidian|electron|node)$"
+      "--avoid" "^(Hyprland|qemu-system-x86|sddm|systemd|kitty|waybar|ollama)$"
+    ];
+  };
+
   # bluetooth: bluez + blueman (tray applet is in home/desktop.nix, manager is `blueman-manager`)
   # cli: `bluetoothctl`  ->  power on / scan on / pair <mac> / connect <mac>
   # https://wiki.nixos.org/wiki/Bluetooth
