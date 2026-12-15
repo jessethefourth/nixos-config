@@ -241,6 +241,11 @@ in
   # just the essentials here, everything else is in home/
   environment.systemPackages = with pkgs; [ git curl wget vim ];
 
+  # index man pages so `man -k <word>` / `apropos <word>` search them
+  # (adds a little time to each rebuild)
+  # https://wiki.nixos.org/wiki/Apropos
+  documentation.man.cache.enable = true;
+
   # ---------------------------------------------------------------- backups
   # restic, home dir -> external drive, daily
   # https://wiki.nixos.org/wiki/Restic
