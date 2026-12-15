@@ -47,6 +47,22 @@ in
     settings.PASSWORD_STORE_DIR = "${config.home.homeDirectory}/.password-store";
   };
   programs.gpg.enable = true;
+
+  # screenshot annotation (arrows, boxes, blur, text). Ctrl+Print in hyprland.lua.
+  # Ctrl+C in satty copies, Ctrl+S saves to ~/Pictures
+  # https://github.com/gabm/Satty#configuration-file
+  programs.satty = {
+    enable = true;
+    settings = {
+      general = {
+        early-exit = true;          # close after copy/save
+        initial-tool = "arrow";
+        copy-command = "wl-copy";
+        output-filename = "${config.home.homeDirectory}/Pictures/shot-%Y%m%d-%H%M%S.png";
+      };
+      color-palette.palette = [ "#${c.accent}" "#${c.accent2}" "#ff5555" "#ffd166" "#ffffff" "#000000" ];
+    };
+  };
   services.gpg-agent = {
     enable = true;
     pinentry.package = pkgs.pinentry-qt;

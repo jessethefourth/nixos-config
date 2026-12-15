@@ -152,6 +152,7 @@ hl.bind(mod .. " + N",         hl.dsp.exec_cmd("makoctl dismiss"))              
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("makoctl dismiss --all"))                         -- dismiss all notifications
 hl.bind("Print",               hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))              -- screenshot region to clipboard
 hl.bind("SHIFT + Print",       hl.dsp.exec_cmd([[mkdir -p ~/Pictures && grim -g "$(slurp)" ~/Pictures/shot-$(date +%s).png]])) -- screenshot region to ~/Pictures
+hl.bind("CTRL + Print",        hl.dsp.exec_cmd([[grim -g "$(slurp)" - | satty --filename -]]))  -- screenshot region, annotate (satty)
 
 ------------------------------------------------------------ windows
 hl.bind(mod .. " + Q",         hl.dsp.window.close())                                            -- close window
